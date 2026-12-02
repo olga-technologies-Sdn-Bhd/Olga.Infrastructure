@@ -289,7 +289,23 @@ resource "azurerm_container_app" "core_api" {
       }
       env {
         name  = "Authentication__RequireAuthenticatedUsers"
-        value = tostring(var.core_authentication_enforced)
+        value = "false"
+      }
+      env {
+        name  = "AdminAuthentication__Issuer"
+        value = var.admin_identity_issuer
+      }
+      env {
+        name  = "AdminAuthentication__Audience"
+        value = var.admin_identity_audience
+      }
+      env {
+        name  = "AdminAuthentication__RequiredScope"
+        value = var.admin_identity_required_scope
+      }
+      env {
+        name  = "AdminAuthentication__AllowedRoles"
+        value = join(",", var.admin_identity_allowed_roles)
       }
       env {
         name  = "Twilio__Enabled"
@@ -371,6 +387,13 @@ resource "azurerm_container_app" "core_api" {
         for_each = var.enable_admin_static_web_app ? [1] : []
         content {
           name  = "Cors__AdminOrigins__0"
+          value = var.admin_portal_origin
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_admin_static_web_app && var.admin_portal_origin != "https://${azurerm_static_web_app.admin[0].default_host_name}" ? [1] : []
+        content {
+          name  = "Cors__AdminOrigins__1"
           value = "https://${azurerm_static_web_app.admin[0].default_host_name}"
         }
       }

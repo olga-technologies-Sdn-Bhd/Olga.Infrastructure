@@ -10,6 +10,16 @@ storage_location = "southeastasia"
 enable_admin_static_web_app   = true
 admin_static_web_app_location = "eastasia"
 admin_static_web_app_sku_tier = "Standard"
+admin_identity = {
+  tenant_id      = "00000000-0000-0000-0000-000000000000"
+  authority      = "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000"
+  issuer         = "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0"
+  audience       = "00000000-0000-0000-0000-000000000000"
+  required_scope = "access_as_user"
+  spa_client_id  = "00000000-0000-0000-0000-000000000000"
+  redirect_uri   = "https://admin.example.com"
+  allowed_roles  = ["Olga.PlatformAdmin", "Olga.CommunityAdmin"]
+}
 
 enable_azure_openai                    = true
 azure_openai_location                  = "australiaeast"
@@ -41,6 +51,6 @@ enable_notification_hubs = true
 enable_content_safety   = true
 enable_malware_scanning = true
 
-# Set true only for a Core image that validates External ID access tokens and
-# rejects X-Member-Id/default-member identity selection. Production is blocked otherwise.
+# Keep false until the mobile application sends bearer tokens. Admin routes use
+# the separate AdminAuthentication configuration and fail closed independently.
 core_authentication_enforced = false

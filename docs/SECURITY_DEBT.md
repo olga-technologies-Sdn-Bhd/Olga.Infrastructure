@@ -4,7 +4,7 @@
 **Review date:** 2026-10-23  
 **Scope:** current Core/NLP application images, Swagger, health endpoints, and development identity shortcuts
 
-Microsoft Entra External ID Email OTP, Google, and Apple protect only the mobile sign-up/sign-in experience. Core API and NLP API remain directly callable without authentication or authorization. Swagger remains usable without a token. An `Authorization` header supplied by the mobile application is currently ignored.
+Microsoft Entra External ID Email OTP, Google, and Apple protect the mobile sign-up/sign-in experience, but ordinary member/mobile Core routes and NLP remain directly callable under their existing compatibility behavior. Core admin routes are a separate boundary: `/v1/admin/*` and `/v1/platform-admin/*` require Entra bearer tokens, scope and role checks. Swagger remains usable without a token.
 
 Do not represent the current system as API-protected. This exception must be reviewed on 2026-10-23 and remediated after October 22, 2026, or earlier if delivery capacity permits.
 
@@ -12,14 +12,14 @@ Terraform injects the External ID authority, tenant, client ID, audience, issuer
 
 ## Core API
 
-- Enable Microsoft Entra JWT bearer validation.
+- Extend Microsoft Entra JWT bearer validation beyond the already protected admin route groups.
 - Validate token signature, issuer, audience, and expiration.
 - Require the delegated `access_as_user` scope.
 - Derive external identity from the immutable `iss` + `sub` pair.
 - Link the external identity to the OLGA member.
 - Add authenticated-member ownership checks.
 - Protect member, mobile, matching, connection, chat, notification, location, and file endpoints.
-- Protect administrative endpoints with roles and stronger authentication.
+- Keep administrative role, database-principal and community-scope authorization regression coverage current.
 
 ## NLP API
 

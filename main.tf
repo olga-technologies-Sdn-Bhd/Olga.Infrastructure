@@ -32,6 +32,16 @@ resource "terraform_data" "production_readiness" {
       condition     = var.environment != "prod" || local.malware_scanning_enabled
       error_message = "Production requires malware scanning in a Defender for Storage-supported storage_location; Malaysia West is not currently supported."
     }
+
+    precondition {
+      condition     = !var.enable_admin_static_web_app || var.admin_identity != null
+      error_message = "The Admin Portal cannot be enabled until admin_identity issuer, audience, scope, roles, SPA client, and redirect URI are configured."
+    }
+
+    precondition {
+      condition     = !var.core_authentication_enforced
+      error_message = "core_authentication_enforced must remain false until the separate mobile bearer-token migration removes X-Member-Id compatibility."
+    }
   }
 }
 
@@ -222,7 +232,11 @@ module "platform" {
   external_identity_required_scope         = "access_as_user"
   external_identity_required_roles         = var.external_identity_required_roles
   twilio_verify                            = var.twilio_verify
-  core_authentication_enforced             = var.core_authentication_enforced
+  admin_identity_issuer                    = try(var.admin_identity.issuer, "")
+  admin_identity_audience                  = try(var.admin_identity.audience, "")
+  admin_identity_required_scope            = try(var.admin_identity.required_scope, "")
+  admin_identity_allowed_roles             = try(var.admin_identity.allowed_roles, toset([]))
+  admin_portal_origin                      = try(trimsuffix(var.admin_identity.redirect_uri, "/"), "")
   nlp_application_delivery_enabled         = local.nlp_delivery_enabled
   nlp_worker_application_delivery_enabled  = var.nlp_worker_application_delivery_enabled
   nlp_health_probes_enabled                = var.nlp_health_probes_enabled

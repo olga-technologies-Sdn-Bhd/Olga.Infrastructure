@@ -159,6 +159,7 @@ jobs:
       TF_VAR_external_identity: ${{ vars.EXTERNAL_IDENTITY }}
       TF_VAR_twilio_verify: ${{ vars.TWILIO_VERIFY || '{"enabled":false,"account_sid":null,"api_key_sid":null,"verify_service_sid":null,"default_country_code":"MY","token_ttl_seconds":300}' }}
       TF_VAR_enable_admin_static_web_app: "true"
+      TF_VAR_admin_identity: ${{ vars.ADMIN_IDENTITY }}
       TF_VAR_admin_static_web_app_location: eastasia
       TF_VAR_admin_static_web_app_sku_tier: ${{ needs.quality.outputs.environment == 'prd' && 'Standard' || 'Free' }}
       TF_VAR_core_authentication_enforced: ${{ vars.CORE_AUTHENTICATION_ENFORCED || 'false' }}
@@ -189,6 +190,10 @@ jobs:
               exit 1
             fi
           done
+          jq -es 'length == 1 and (.[0] | type == "object")' <<<"$TF_VAR_admin_identity" >/dev/null 2>&1 || {
+            echo "::error::Set the ADMIN_IDENTITY GitHub Environment variable to a JSON object with the Admin Portal Entra configuration."
+            exit 1
+          }
           jq -e '
             type == "object" and
             ((keys - ["enabled", "account_sid", "api_key_sid", "verify_service_sid", "default_country_code", "token_ttl_seconds"]) | length == 0) and
