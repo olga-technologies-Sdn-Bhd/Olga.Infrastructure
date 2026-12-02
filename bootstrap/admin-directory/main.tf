@@ -5,8 +5,9 @@ provider "azuread" {
 data "azuread_client_config" "current" {}
 
 locals {
-  authority = "https://login.microsoftonline.com/${lower(var.workforce_tenant_id)}"
-  scope     = "access_as_user"
+  authority       = "https://login.microsoftonline.com/${lower(var.workforce_tenant_id)}"
+  owner_object_id = coalesce(var.application_owner_object_id, data.azuread_client_config.current.object_id)
+  scope           = "access_as_user"
   roles = {
     "Olga.PlatformAdmin"  = "Manage OLGA across the platform."
     "Olga.CommunityAdmin" = "Manage authorized OLGA communities."
@@ -40,12 +41,12 @@ resource "azuread_application_registration" "portal" {
 
 resource "azuread_application_owner" "api" {
   application_id  = azuread_application_registration.api.id
-  owner_object_id = data.azuread_client_config.current.object_id
+  owner_object_id = local.owner_object_id
 }
 
 resource "azuread_application_owner" "portal" {
   application_id  = azuread_application_registration.portal.id
-  owner_object_id = data.azuread_client_config.current.object_id
+  owner_object_id = local.owner_object_id
 }
 
 resource "azuread_application_identifier_uri" "api" {
@@ -96,10 +97,10 @@ resource "azuread_application_pre_authorized" "portal" {
 resource "azuread_service_principal" "api" {
   client_id                    = azuread_application_registration.api.client_id
   app_role_assignment_required = true
-  owners                       = [data.azuread_client_config.current.object_id]
+  owners                       = [local.owner_object_id]
 }
 
 resource "azuread_service_principal" "portal" {
   client_id = azuread_application_registration.portal.client_id
-  owners    = [data.azuread_client_config.current.object_id]
+  owners    = [local.owner_object_id]
 }

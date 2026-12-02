@@ -27,3 +27,9 @@ variable "admin_portal_origin" {
     error_message = "admin_portal_origin must be an HTTPS origin without a path, query, or fragment."
   }
 }
+
+variable "application_owner_object_id" {
+  description = "Object ID of the principal that owns the admin applications. Defaults to the authenticated principal for local runs."
+  type        = string
+  default     = null
+}
