@@ -116,6 +116,16 @@ output "admin_static_web_app_url" {
   value       = module.platform.admin_static_web_app_url
 }
 
+output "admin_portal_identity_config" {
+  description = "Non-secret values used to generate the Admin Portal runtime config; null when admin identity is not configured."
+  value = var.admin_identity == null ? null : {
+    authority  = var.admin_identity.authority
+    client_id  = var.admin_identity.spa_client_id
+    api_scopes = ["${var.admin_identity.audience}/${var.admin_identity.required_scope}"]
+    redirect_uri = var.admin_identity.redirect_uri
+  }
+}
+
 output "azure_openai_endpoint" {
   value = module.platform.azure_openai_endpoint
 }

@@ -338,9 +338,39 @@ variable "core_worker_min_replicas" {
 }
 
 variable "core_authentication_enforced" {
-  description = "Application setting indicating whether the selected Core API image enforces External ID authentication. Set true only when token validation is implemented and identity shortcuts are disabled."
+  description = "Reserved for the later mobile bearer-token migration. It must remain false while mobile routes still accept X-Member-Id. Admin routes use admin_identity independently."
   type        = bool
   default     = false
+}
+
+variable "admin_identity" {
+  description = "Microsoft Entra configuration for the Admin Portal and Core admin-only JWT boundary. Keep separate from the mobile External ID registration."
+  type = object({
+    tenant_id      = string
+    authority      = string
+    issuer         = string
+    audience       = string
+    required_scope = string
+    spa_client_id  = string
+    redirect_uri   = string
+    allowed_roles  = set(string)
+  })
+  default  = null
+  nullable = true
+
+  validation {
+    condition = var.admin_identity == null || (
+      can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.admin_identity.tenant_id)) &&
+      can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.admin_identity.spa_client_id)) &&
+      can(regex("^https://", var.admin_identity.authority)) &&
+      can(regex("^https://", var.admin_identity.issuer)) &&
+      can(regex("^https://[^/]+/?$", var.admin_identity.redirect_uri)) &&
+      length(trimspace(var.admin_identity.audience)) > 0 &&
+      length(trimspace(var.admin_identity.required_scope)) > 0 &&
+      var.admin_identity.allowed_roles == toset(["Olga.PlatformAdmin", "Olga.CommunityAdmin"])
+    )
+    error_message = "admin_identity must provide valid Entra identifiers/URLs, an HTTPS redirect origin without a path, and exactly the Olga.PlatformAdmin and Olga.CommunityAdmin roles."
+  }
 }
 
 variable "external_identity_required_roles" {
