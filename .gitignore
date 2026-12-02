@@ -12,5 +12,7 @@ backend.hcl
 /bootstrap/external-tenant/backend-*.hcl
 /bootstrap/external-directory/*.tfvars
 /bootstrap/external-directory/backend-*.hcl
+/bootstrap/admin-directory/*.tfvars
+/bootstrap/admin-directory/backend-*.hcl
 crash.log
 $planPath

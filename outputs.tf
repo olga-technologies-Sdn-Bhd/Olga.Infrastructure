@@ -121,7 +121,7 @@ output "admin_portal_identity_config" {
   value = var.admin_identity == null ? null : {
     authority    = var.admin_identity.authority
     client_id    = var.admin_identity.spa_client_id
-    api_scopes   = ["${var.admin_identity.audience}/${var.admin_identity.required_scope}"]
+    api_scopes   = ["${strcontains(var.admin_identity.audience, "://") ? var.admin_identity.audience : "api://${var.admin_identity.audience}"}/${var.admin_identity.required_scope}"]
     redirect_uri = var.admin_identity.redirect_uri
   }
 }

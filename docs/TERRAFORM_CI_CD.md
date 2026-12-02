@@ -45,7 +45,7 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 
 Terraform enables Service Bus, SignalR, Notification Hubs, and Content Safety by default. It also selects one Core worker replica in dev and two in prd. No GitHub variables are required for those platform settings.
 
-Set `ADMIN_IDENTITY` in `dev-plan` and `prd-plan` to a non-secret JSON object with the matching Admin Portal Entra configuration. Use the `admin_identity` fields in the corresponding `olga-connect-*.example.tfvars` file, replacing the example values with the environment's actual registration details and HTTPS redirect origin.
+Set `ADMIN_IDENTITY` in `dev-plan` and `prd-plan` from the matching [Admin Directory bootstrap output](../bootstrap/admin-directory/README.md).
 
 Terraform owns the monthly resource-group budget configuration: USD 150 for dev, USD 700 for prd, and the alert recipients declared by `budget_alert_emails`. Both environments notify at 50%, 80%, and 100% of actual spend and at 100% of forecasted spend. The optional `budget_amount_usd` Terraform input can override the source-controlled baseline for an exceptional deployment. No GitHub Environment budget variables are required.
 
