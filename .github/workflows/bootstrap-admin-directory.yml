@@ -36,7 +36,7 @@ jobs:
     name: Plan Admin Directory
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ format('{0}-admin-directory-plan', inputs.environment) }}
+    environment: ${{ format('{0}-plan', inputs.environment) }}
     permissions:
       contents: read
       id-token: write
@@ -124,7 +124,7 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ format('{0}-admin-directory', inputs.environment) }}
+    environment: ${{ inputs.environment }}
     permissions:
       contents: read
       id-token: write
