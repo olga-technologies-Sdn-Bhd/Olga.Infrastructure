@@ -41,9 +41,11 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 | `EXPIRY_DATE` | Review/expiry date in `YYYY-MM-DD` format |
 | `EXTERNAL_IDENTITY` | Non-secret object containing the matching external tenant ID/subdomain/domain, redirect URI, mobile client ID, and API client ID |
 | `TWILIO_VERIFY` | Optional non-secret Twilio Verify object containing the `AC...` Account SID, `SK...` API Key SID, `VA...` Verify Service SID, country, and TTL. Omit to keep the feature disabled. |
-| `CORE_AUTHENTICATION_ENFORCED` | Optional application enforcement signal. It defaults to `false` and does not block production infrastructure deployment. Set it to `true` only when the deployed Core image enforces External ID and disables MVP identity shortcuts. |
+| `CORE_AUTHENTICATION_ENFORCED` | Reserved for the mobile bearer-token migration. Leave unset or set to `false` while Core still accepts `X-Member-Id`. |
 
 Terraform enables Service Bus, SignalR, Notification Hubs, and Content Safety by default. It also selects one Core worker replica in dev and two in prd. No GitHub variables are required for those platform settings.
+
+Set `ADMIN_IDENTITY` in `dev-plan` and `prd-plan` to a non-secret JSON object with the matching Admin Portal Entra configuration. Use the `admin_identity` fields in the corresponding `olga-connect-*.example.tfvars` file, replacing the example values with the environment's actual registration details and HTTPS redirect origin.
 
 Terraform owns the monthly resource-group budget configuration: USD 150 for dev, USD 700 for prd, and the alert recipients declared by `budget_alert_emails`. Both environments notify at 50%, 80%, and 100% of actual spend and at 100% of forecasted spend. The optional `budget_amount_usd` Terraform input can override the source-controlled baseline for an exceptional deployment. No GitHub Environment budget variables are required.
 
