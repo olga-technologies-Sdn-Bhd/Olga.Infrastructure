@@ -237,7 +237,7 @@ module "platform" {
   admin_identity_audience                  = try(var.admin_identity.audience, "")
   admin_identity_required_scope            = try(var.admin_identity.required_scope, "")
   admin_identity_allowed_roles             = try(var.admin_identity.allowed_roles, toset([]))
-  admin_portal_origin                       = try(trimsuffix(var.admin_identity.redirect_uri, "/"), "")
+  admin_portal_origin                      = try(trimsuffix(var.admin_identity.redirect_uri, "/"), "")
   nlp_application_delivery_enabled         = local.nlp_delivery_enabled
   nlp_worker_application_delivery_enabled  = var.nlp_worker_application_delivery_enabled
   nlp_health_probes_enabled                = var.nlp_health_probes_enabled
