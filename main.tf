@@ -232,7 +232,6 @@ module "platform" {
   external_identity_required_scope         = "access_as_user"
   external_identity_required_roles         = var.external_identity_required_roles
   twilio_verify                            = var.twilio_verify
-  core_authentication_enforced             = var.core_authentication_enforced
   admin_identity_issuer                    = try(var.admin_identity.issuer, "")
   admin_identity_audience                  = try(var.admin_identity.audience, "")
   admin_identity_required_scope            = try(var.admin_identity.required_scope, "")

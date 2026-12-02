@@ -66,7 +66,6 @@ variable "external_identity_audience" { type = string }
 variable "external_identity_issuer" { type = string }
 variable "external_identity_required_scope" { type = string }
 variable "external_identity_required_roles" { type = list(string) }
-variable "core_authentication_enforced" { type = bool }
 variable "admin_identity_issuer" { type = string }
 variable "admin_identity_audience" { type = string }
 variable "admin_identity_required_scope" { type = string }
