@@ -40,6 +40,7 @@ The current Core source hosts the SignalR hub, publishes committed chat events, 
 | `AzureAd__RequiredScope` | literal `access_as_user` | Delegated API permission |
 | `AzureAd__RequiredRoles` | `external_identity_required_roles` | Optional application roles after directory roles exist |
 | `Authentication__RequireAuthenticatedUsers` | `core_authentication_enforced` | Application enforcement signal; it does not gate infrastructure deployment |
+| `AdminAuthentication__Issuer`, `Audience`, `RequiredScope`, `AllowedRoles` | `admin_identity` | JWT boundary for Core admin route groups only |
 | `SignalR__Endpoint` / `signalr_endpoint` | SignalR resource | Managed realtime endpoint supplied to the Core API and Core worker; no connection string is emitted |
 | `SignalR__Required` | literal `true` when SignalR is enabled | Fails workload startup instead of silently degrading to an in-process or Service-Bus-only path |
 | `SignalR__ManagedIdentityClientId` | Core API or Core worker user-assigned identity | Keyless SignalR authentication for connection handling and committed-event publication |
@@ -63,7 +64,7 @@ The Core deployment identity has `Container Apps Contributor` only on the Core A
 
 ## Authentication release status
 
-Terraform does not block production deployment when `core_authentication_enforced=false`. Set it to `true` only when the selected Core image validates signature, issuer, audience, lifetime, `access_as_user`, and required roles; derives member identity from immutable token claims; and rejects both `X-Member-Id` identity selection and default-member fallback. The infrastructure injects the exact non-secret values but cannot make an application that ignores them secure. The current Core source still uses the insecure MVP selector, so deploying it to production retains the security debt documented below.
+Terraform requires `core_authentication_enforced=false` during this compatibility migration. Admin JWT settings are supplied separately and protect only `/v1/admin/*` and `/v1/platform-admin/*`. Enforcing tokens on member routes remains deferred until the mobile client sends bearer tokens and Core can remove `X-Member-Id` and default-member identity selection without breaking the app.
 
 ## MVP infrastructure coverage
 
