@@ -15,6 +15,8 @@ Add these two Admin Directory values to each plan environment:
 
 The existing OIDC credentials are reused. The configured `AZURE_TENANT_ID` must be the workforce directory. For the directory operations, the plan identity needs Microsoft Graph `Application.Read.All` and the apply identity needs `Application.ReadWrite.OwnedBy`, with admin consent. The apply identity owns the managed registrations and service principals.
 
+If the plan passes but apply returns `403 Authorization_RequestDenied` while creating an application, ask an Entra administrator to verify or grant the Microsoft Graph **application permission** `Application.ReadWrite.OwnedBy` on the service principal for `AZURE_CLIENT_ID` in the existing `dev` or `prd` apply environment. The target service principal's object ID is the value already set in `ADMIN_DIRECTORY_OWNER_OBJECT_ID`. For a managed identity, [assign the Graph app role directly to the service principal](https://learn.microsoft.com/en-us/powershell/entra-powershell/grant-api-permissions-managed-identity). Azure subscription RBAC and a successful plan do not establish permission to create Entra apps.
+
 In **Actions → Admin Directory - Plan and Apply**, select `develop` and `dev` for the first run, with **apply** unchecked. To deploy, run again with **apply** checked. The apply job uses the saved plan and follows the target environment's approval rules. The workflow rejects plans that delete or replace resources. Copy the JSON from the successful apply job summary into `ADMIN_IDENTITY` in `dev-plan` before running **Terraform - Validate, Plan, Apply**. For production, use `main`, `prd`, and `prd-plan`.
 
 ## Local alternative
