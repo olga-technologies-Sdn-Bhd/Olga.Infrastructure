@@ -4,22 +4,20 @@ This Terraform root manages two single-tenant registrations per environment in t
 
 ## Run in GitHub Actions
 
-Create `dev-admin-directory-plan`, `dev-admin-directory`, `prd-admin-directory-plan`, and `prd-admin-directory` in the infrastructure repository. Restrict the dev environments to `develop` and the prd environments to `main`. Configure required reviewers and prevent self-review on both apply environments before granting them Azure access.
+Reuse the existing GitHub Environments. The plan job uses `dev-plan` or `prd-plan`, and the apply job uses `dev` or `prd` with their existing protection rules. The workflow reads the Azure OIDC and state storage variables already configured there. It uses its own state key for the Admin Directory.
 
-Configure these GitHub Environment variables for each plan/apply pair:
+Add these two Admin Directory values to each plan environment:
 
 | Variable | Value |
 | --- | --- |
-| `AZURE_CLIENT_ID` | Application client ID of the OIDC principal for that job. Use separate plan and apply principals. |
-| `AZURE_TENANT_ID` | Workforce directory ID. The workflow expects the state storage subscription to use this same tenant. |
-| `AZURE_SUBSCRIPTION_ID` | State storage subscription ID |
-| `TFSTATE_RESOURCE_GROUP`, `TFSTATE_STORAGE_ACCOUNT`, `TFSTATE_CONTAINER` | Matching state storage settings in both jobs. The workflow selects the state key for the target environment. |
-| `ADMIN_PORTAL_ORIGIN` | Plan job only. Exact HTTPS origin of the target Static Web App or approved custom domain. |
-| `ADMIN_DIRECTORY_OWNER_OBJECT_ID` | Plan job only. Service principal **object ID** of the corresponding apply identity, found under Enterprise applications. |
+| `ADMIN_PORTAL_ORIGIN` | Exact HTTPS origin of the target Static Web App or approved custom domain. |
+| `ADMIN_DIRECTORY_OWNER_OBJECT_ID` | Service principal **object ID** for the corresponding apply environment's `AZURE_CLIENT_ID`, found under Enterprise applications. |
 
-Create a GitHub OIDC federated credential for each principal with the exact GitHub Environment as its subject. Both principals need Storage Blob Data Contributor on the state container for state access and locking. Grant the plan principal Microsoft Graph `Application.Read.All` and the apply principal `Application.ReadWrite.OwnedBy`, with admin consent. The apply principal owns the managed applications and service principals. Keep the Graph permissions off the general infrastructure deployment identities.
+The existing OIDC credentials are reused. The configured `AZURE_TENANT_ID` must be the workforce directory. For the directory operations, the plan identity needs Microsoft Graph `Application.Read.All` and the apply identity needs `Application.ReadWrite.OwnedBy`, with admin consent. The apply identity owns the managed registrations and service principals.
 
-In **Actions → Admin Directory - Plan and Apply**, select `develop` and `dev` for the first run, with **apply** unchecked. To deploy, run again with **apply** checked. Review that run's saved plan, then approve the apply job. It uses the reviewed plan and rejects plans that delete or replace resources. Copy the JSON from the successful apply job summary into `ADMIN_IDENTITY` in `dev-plan` before running **Terraform - Validate, Plan, Apply**. For production, use `main`, `prd`, and `prd-plan`.
+If the plan passes but apply returns `403 Authorization_RequestDenied` while creating an application, ask an Entra administrator to verify or grant the Microsoft Graph **application permission** `Application.ReadWrite.OwnedBy` on the service principal for `AZURE_CLIENT_ID` in the existing `dev` or `prd` apply environment. The target service principal's object ID is the value already set in `ADMIN_DIRECTORY_OWNER_OBJECT_ID`. For a managed identity, [assign the Graph app role directly to the service principal](https://learn.microsoft.com/en-us/powershell/entra-powershell/grant-api-permissions-managed-identity). Azure subscription RBAC and a successful plan do not establish permission to create Entra apps.
+
+In **Actions → Admin Directory - Plan and Apply**, select `develop` and `dev` for the first run, with **apply** unchecked. To deploy, run again with **apply** checked. The apply job uses the saved plan and follows the target environment's approval rules. The workflow rejects plans that delete or replace resources. Copy the JSON from the successful apply job summary into `ADMIN_IDENTITY` in `dev-plan` before running **Terraform - Validate, Plan, Apply**. For production, use `main`, `prd`, and `prd-plan`.
 
 ## Local alternative
 
