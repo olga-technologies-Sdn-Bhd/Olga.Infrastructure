@@ -75,6 +75,7 @@ variable "nlp_application_delivery_enabled" { type = bool }
 variable "nlp_worker_application_delivery_enabled" { type = bool }
 variable "nlp_health_probes_enabled" { type = bool }
 variable "nlp_api_min_replicas" { type = number }
+variable "signalr_messaging_logs_enabled" { type = bool }
 variable "enable_api_management" { type = bool }
 variable "apim_publisher_name" { type = string }
 variable "apim_publisher_email" { type = string }

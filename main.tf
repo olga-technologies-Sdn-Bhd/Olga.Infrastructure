@@ -219,6 +219,7 @@ module "platform" {
   core_worker_image                        = var.core_worker_image
   nlp_api_image                            = var.nlp_api_image
   nlp_worker_image                         = var.nlp_worker_image
+  signalr_messaging_logs_enabled           = coalesce(var.signalr_messaging_logs_enabled, var.environment == "prod")
   core_application_delivery_enabled        = local.core_delivery_enabled
   core_health_probes_enabled               = var.core_health_probes_enabled
   core_api_min_replicas                    = local.core_api_min_replicas
@@ -448,10 +449,6 @@ resource "azurerm_monitor_diagnostic_setting" "servicebus" {
 
   enabled_log {
     category_group = "allLogs"
-  }
-
-  enabled_metric {
-    category = "AllMetrics"
   }
 }
 

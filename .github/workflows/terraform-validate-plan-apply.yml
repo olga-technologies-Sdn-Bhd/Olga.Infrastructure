@@ -230,8 +230,13 @@ jobs:
       - name: Create saved plan
         id: create
         shell: bash
+        env:
+          SIGNALR_MESSAGING_LOGS_ENABLED: ${{ vars.SIGNALR_MESSAGING_LOGS_ENABLED }}
         run: |
           set -euo pipefail
+          if [[ -n "$SIGNALR_MESSAGING_LOGS_ENABLED" ]]; then
+            export TF_VAR_signalr_messaging_logs_enabled="$SIGNALR_MESSAGING_LOGS_ENABLED"
+          fi
           mkdir plan
           set +e
           terraform plan -input=false -json -detailed-exitcode -lock-timeout=5m \

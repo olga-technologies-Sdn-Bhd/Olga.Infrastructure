@@ -310,7 +310,7 @@ variable "core_health_probes_enabled" {
 }
 
 variable "core_api_min_replicas" {
-  description = "Minimum Core API replicas. Defaults to 0 in dev and 2 in prod when omitted."
+  description = "Minimum Core API replicas. Defaults to 1 in dev and 2 in prod when omitted."
   type        = number
   default     = null
 
@@ -321,6 +321,12 @@ variable "core_api_min_replicas" {
     )
     error_message = "core_api_min_replicas must be 0 or 1 in development, or between 2 and 5 in production."
   }
+}
+
+variable "signalr_messaging_logs_enabled" {
+  description = "Enable SignalR per-message diagnostics. Defaults to false in dev and true in prod."
+  type        = bool
+  default     = null
 }
 
 variable "core_worker_min_replicas" {
