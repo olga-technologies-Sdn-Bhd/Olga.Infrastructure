@@ -904,7 +904,7 @@ resource "azurerm_signalr_service" "this" {
   public_network_access_enabled = true
   local_auth_enabled            = false
   connectivity_logs_enabled     = true
-  messaging_logs_enabled        = true
+  messaging_logs_enabled        = var.signalr_messaging_logs_enabled
   service_mode                  = "Default"
   tags                          = var.tags
 
@@ -941,10 +941,6 @@ resource "azurerm_monitor_diagnostic_setting" "signalr" {
 
   enabled_log {
     category_group = "allLogs"
-  }
-
-  enabled_metric {
-    category = "AllMetrics"
   }
 }
 

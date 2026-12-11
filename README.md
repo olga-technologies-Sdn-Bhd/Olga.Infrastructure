@@ -72,7 +72,11 @@ The infrastructure apply creates one deployment identity per repository and trus
 
 The Core and NLP images expose `/health` and `/ready` on port `8080`, so Terraform enables both liveness and database-readiness probes by default. Keep these probes enabled for future releases; a new revision must not receive traffic or remain active when its process or PostgreSQL dependency is unhealthy.
 
-When API minimum replica values are omitted, Terraform defaults development to `0` for scale-to-zero and production to `2` for availability during replica failure or maintenance. In production, Core scales from 2 to 5 replicas at 50 concurrent requests per replica with 0.5 vCPU/1 GiB each; NLP scales from 2 to 5 at 25 concurrent requests per replica with 1 vCPU/2 GiB each. The production NLP worker remains two 1-vCPU/2-GiB replicas. Service Bus additionally creates a separate Core worker, defaulting to one development replica and two production replicas. Development APIs can cold-start; use `core_api_min_replicas=1` during realtime testing.
+When minimum replica values are omitted, dev keeps one Core API replica warm and lets the NLP API scale to zero. Both production APIs default to two replicas for availability. In production, Core scales to five replicas at 50 concurrent requests per replica with 0.5 vCPU/1 GiB each, and NLP scales to five at 25 concurrent requests per replica with 1 vCPU/2 GiB each. Service Bus also creates a separate Core worker with a default of one replica in dev and two in production.
+
+The NLP worker runs one replica at 0.25 vCPU/0.5 GiB in dev and two replicas at 1 vCPU/2 GiB each in production.
+
+SignalR per-message diagnostics are off by default in dev and on in production. Connectivity logs and application logging still run. SignalR and Service Bus export resource logs to Log Analytics. Their platform metrics are available in Azure Monitor Metrics Explorer and feed the production metric alerts directly. Use the GitHub Environment variable `SIGNALR_MESSAGING_LOGS_ENABLED` (Terraform `signalr_messaging_logs_enabled`) to override the default, for example to investigate delivery in dev. Check billable ingestion and diagnostic dependencies before changing production logging.
 
 Production also uses a zone-redundant Container Apps environment, Premium zone-redundant ACR, ZRS Blob Storage, and PostgreSQL General Purpose compute with 128 GiB storage, automatic storage growth, and 35-day retention. The production PostgreSQL standby is disabled by default for the MVP cost baseline and can be restored with `postgres_prod_high_availability_enabled`; geo-redundant backup remains separately configurable and disabled in Malaysia West because Azure does not support it there. The production resource-group budget is $700 per month with the same actual and forecast alerts as dev. Production telemetry retains 90 days, has a 5-GB daily cap with full sampling, and alerts the configured `budget_alert_emails` recipients for replica loss, container CPU/memory pressure, and PostgreSQL CPU/memory/storage pressure. Confirm SKU and availability-zone support in the selected Azure region during the reviewed production plan.
 
@@ -118,7 +122,7 @@ Changing the already-created dev server from delegated-subnet networking to this
 - Core worker expects the exact Service Bus and Blob settings documented in `docs/CORE_CHAT_INFRASTRUCTURE.md`; it is a separate Container App and identity from the NLP worker.
 - NLP API expects the same probes and secrets. It uses `EmbeddingProvider=Azure` and `EmbeddingProcessing__Mode=Queued`; evaluation endpoints retain direct managed-identity access to Azure OpenAI.
 - NLP API and worker use `AzureOpenAI__ModelVersion` for the stable application model identifier stored in `nlp.nlp_model_version`. This is distinct from `azure_openai_model_version`, which selects the Azure model catalog version.
-- The NLP worker remains at one replica for PostgreSQL polling and uses the same private Azure OpenAI endpoint with its own managed identity.
+- The NLP worker polls PostgreSQL and uses the same private Azure OpenAI endpoint with its own managed identity.
 - API Management is not enabled by default; enable it after the OpenAPI import, OIDC validation, throttling, and policy configuration are defined.
 
 ## Mobile identity boundary
