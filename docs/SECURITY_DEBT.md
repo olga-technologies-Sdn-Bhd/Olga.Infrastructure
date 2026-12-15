@@ -42,4 +42,4 @@ Terraform injects the External ID authority, tenant, client ID, audience, issuer
 
 ## Legacy Blob RBAC
 
-The existing Core API, NLP API, and NLP worker retain storage-account-scoped `Storage Blob Data Contributor` assignments so this chat-infrastructure rollout does not revoke permissions from deployed workloads. The new Core worker uses container-scoped assignments for `profile-images-pending`, `profile-images`, and `chat-files`. After each existing workload's Blob usage is confirmed, replace its broad assignment with explicitly required container scopes in a separate staged migration.
+The existing Core API, NLP API, and NLP worker retain storage-account-scoped `Storage Blob Data Contributor` assignments so this chat-infrastructure rollout does not revoke permissions from deployed workloads. The new Core worker uses container-scoped `Storage Blob Data Owner` assignments for `profile-images-pending`, `profile-images`, and `chat-files` so malware scanning can read Defender blob-index tags. After each existing workload's Blob usage is confirmed, replace its broad assignment with explicitly required container scopes in a separate staged migration.

@@ -468,11 +468,16 @@ resource "azurerm_role_assignment" "blob_data_contributor" {
   skip_service_principal_aad_check = true
 }
 
-resource "azurerm_role_assignment" "core_worker_blob_data_contributor" {
+moved {
+  from = azurerm_role_assignment.core_worker_blob_data_contributor
+  to   = azurerm_role_assignment.core_worker_blob_data_owner
+}
+
+resource "azurerm_role_assignment" "core_worker_blob_data_owner" {
   for_each = toset(["profile-images-pending", "profile-images", "chat-files"])
 
   scope                            = azapi_resource.container[each.value].id
-  role_definition_name             = "Storage Blob Data Contributor"
+  role_definition_name             = "Storage Blob Data Owner"
   principal_id                     = var.core_worker_identity_principal_id
   skip_service_principal_aad_check = true
 }
