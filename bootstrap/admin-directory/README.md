@@ -40,4 +40,6 @@ terraform -chdir=bootstrap/admin-directory output -json admin_identity
 
 Paste the JSON into `ADMIN_IDENTITY` in the matching `dev-plan` or `prd-plan` GitHub Environment. The main Terraform root outputs `admin_portal_identity_config` with the authority, SPA client ID, and API scope used by the portal deployment. The API client ID GUID is the v2 token audience. The browser requests the delegated scope as `api://<api-client-id>/access_as_user`.
 
-In **Entra ID → Enterprise applications**, open the matching `olga_admin_api_<environment>` and assign approved users or groups to `Olga.PlatformAdmin` or `Olga.CommunityAdmin`. Assignments are made separately from this bootstrap. Core also enforces its database-backed admin and community access checks.
+In **Entra ID → Enterprise applications**, open the matching `olga_admin_api_<environment>` and assign approved users or groups to `Olga.PlatformAdmin` or `Olga.CommunityAdmin`. Assign `Olga.AdminProvisioner` only to designated users who already have one of those admin roles. Assignments are made separately from this bootstrap. Core also enforces its database-backed admin and community access checks.
+
+For the existing workforce dev and production apps, the first plan with this change imports the current `Olga.AdminProvisioner` role by its existing ID. Review the plan for an import without a replacement. For new workforce tenants, let Terraform create the role before assigning it in Entra.
