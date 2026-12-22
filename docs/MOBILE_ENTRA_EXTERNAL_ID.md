@@ -294,7 +294,7 @@ const response = await fetch(`${coreApiUrl}/v1/...`, {
 });
 ```
 
-Current MVP limitation: Core API does not yet validate this header, and Core API and NLP API remain directly callable without authentication. Entra External ID currently protects only the mobile sign-up/sign-in experience. Do not hide this limitation in the mobile UI or documentation, and do not treat a successful login as server-side authorization. The deferred enforcement work is recorded in [SECURITY_DEBT.md](SECURITY_DEBT.md).
+Current MVP limitation: Core API does not yet validate this header, and Core API and NLP API remain directly callable without authentication. Entra External ID currently protects only the mobile sign-up/sign-in experience. Do not hide this limitation in the mobile UI or documentation, and do not treat a successful login as server-side authorization. The deferred enforcement work is recorded in [authentication and security runbook](CORE_CHAT_INFRASTRUCTURE.md#authentication-and-security).
 
 ## 8. Sign out
 

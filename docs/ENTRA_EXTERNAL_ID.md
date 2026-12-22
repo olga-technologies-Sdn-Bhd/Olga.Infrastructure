@@ -4,7 +4,7 @@ This runbook configures Microsoft Entra External ID as the identity provider for
 
 The customer user flow supports Email OTP and independently managed Google and Apple providers. This runbook covers the tenant, Email OTP baseline, and Google workflow; Apple uses the separate workflow in [APPLE_EXTERNAL_ID.md](APPLE_EXTERNAL_ID.md). For those three methods, Microsoft Entra owns OTP/provider processing, customer identity lifecycle, access tokens, refresh tokens, and sessions. The separate phone-authentication path uses Twilio Verify for SMS OTP generation and verification while OLGA Core owns phone-identity linking and OLGA token issuance; see [TWILIO_VERIFY.md](TWILIO_VERIFY.md). OTP values must never be stored or logged.
 
-Core API, NLP API, Swagger, health endpoints, and existing development identity shortcuts remain unauthenticated for this MVP. A mobile access token may be sent in the `Authorization` header, but Core currently ignores it. The token does not protect either API until the deferred work in [SECURITY_DEBT.md](SECURITY_DEBT.md) is completed.
+Core API, NLP API, Swagger, health endpoints, and existing development identity shortcuts remain unauthenticated for this MVP. A mobile access token may be sent in the `Authorization` header, but Core currently ignores it. The token does not protect either API until the deferred work in [authentication and security runbook](CORE_CHAT_INFRASTRUCTURE.md#authentication-and-security) is completed.
 
 ## Ownership and limitations
 

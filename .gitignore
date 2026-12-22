@@ -16,3 +16,4 @@ backend.hcl
 /bootstrap/admin-directory/backend-*.hcl
 crash.log
 $planPath
+/tmp/

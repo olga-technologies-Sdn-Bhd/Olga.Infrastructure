@@ -42,7 +42,7 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 | `EXTERNAL_IDENTITY` | Non-secret object containing the matching external tenant ID/subdomain/domain, redirect URI, mobile client ID, and API client ID |
 | `TWILIO_VERIFY` | Optional non-secret Twilio Verify object containing the `AC...` Account SID, `SK...` API Key SID, `VA...` Verify Service SID, country, and TTL. Omit to keep the feature disabled. |
 
-Authentication is mandatory in both dev and prd. There is no Terraform or GitHub authentication toggle; Core and NLP enforce member sessions in application code. Remove obsolete authentication overrides from deployment configuration. Coordinate database migration 024 and the session-enabled mobile client with the Core/NLP release as described in [MEMBER_SESSIONS.md](MEMBER_SESSIONS.md).
+Authentication is mandatory in both dev and prd. There is no Terraform or GitHub authentication toggle; Core and NLP enforce member sessions in application code. Remove obsolete authentication overrides from deployment configuration. Coordinate database migration 024 and the session-enabled mobile client with the Core/NLP release as described in [member session deployment](CORE_CHAT_INFRASTRUCTURE.md#member-session-deployment).
 
 Terraform enables Service Bus, SignalR, Notification Hubs, and Content Safety by default. It also selects one Core worker replica in dev and two in prd. No GitHub variables are required for those platform settings.
 

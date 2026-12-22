@@ -61,9 +61,45 @@ The Core deployment identity has `Container Apps Contributor` only on the Core A
 - Production alerts cover API/worker replica loss, Service Bus backlog and dead letters, SignalR system errors/server connections plus 70% warning and 85% critical connection-capacity thresholds, Notification Hubs failures/invalid tokens, and PostgreSQL CPU/memory/storage pressure.
 - A database-outbox age/count alert requires the Core worker to emit an Application Insights metric. Azure Monitor cannot query an application table with a native resource metric; add that metric in Core before claiming outbox-backlog monitoring is complete.
 
-## Authentication release status
+## Authentication and security
 
-Member session authentication is mandatory in dev and prd and is enforced by Core and NLP application code. There is no Terraform or GitHub authentication toggle. Deploy database migration 024, both APIs, and the session-enabled mobile client as one coordinated release; see [MEMBER_SESSIONS.md](MEMBER_SESSIONS.md). Admin JWT settings are supplied separately and protect `/v1/admin/*` and `/v1/platform-admin/*`. Verify deployed member routes reject unauthenticated requests and do not accept `X-Member-Id` or default-member identity selection.
+### Member session deployment
+
+Apply database migration 024_member_sessions.sql first. Core and NLP must use the same database and the runtime olga_dml_writer permission role. Neither API accepts X-Member-Id as authentication. Deploy both APIs and the session-enabled mobile client as one coordinated release; old clients must sign in again and cannot continue using header identity.
+
+Core issues a seven-day opaque session after successful verified email/phone registration or lookup. Only its hash is stored. No signing key or additional identity provider is needed. Expiry requires sign-in; logout revokes the current session, and inactive/deleting accounts fail validation on every request. Admin Portal authentication remains workforce JWT-based; NLP internal evaluation additionally requires Olga.PlatformAdmin, its delegated scope and an active database admin principal.
+
+Both APIs set transaction-local olga.actor_id from their verified caller; background jobs retain their existing attribution. Direct SQL and EF writes use audited transactions. Keep existing ETag and Idempotency-Key headers.
+
+Validation is reserved for CI/deployment. Do not apply infrastructure or migrations just to inspect these changes.
+
+CI verification (not run locally):
+
+- Core repository: `dotnet test Olga.Core.slnx`
+- NLP repository: `dotnet test Olga.Nlp.sln`
+- Mobile app directory: `npm test -- --runInBand` and `npx tsc --noEmit`
+- Migrated CI database, from the database directory: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/verify_member_sessions.sql`
+
+### Authentication requirements and remaining security debt
+
+The previous temporary unauthenticated member API exception is no longer permitted in dev or prd. Core and NLP must enforce verified member sessions in application code with no Terraform or GitHub opt-out. `X-Member-Id` and default-member identity selection are not accepted authentication.
+
+Follow the [member session deployment steps](#member-session-deployment) for database migration 024 and the coordinated Core, NLP, and mobile release. Core admin routes retain their separate workforce JWT, scope, role, and database-principal checks. Infrastructure configuration alone does not verify the behavior of deployed application images; deployment verification must confirm that unauthenticated member requests are rejected.
+
+### Operations and verification
+
+- Remove development identity shortcuts.
+- Protect or disable Swagger in prd.
+- Add negative authentication tests.
+- Add object-ownership authorization tests.
+- Ensure both APIs enforce member sessions in dev and prd and cannot enable a legacy member selector through configuration.
+- Confirm unauthenticated requests are rejected after enforcement.
+- Verify logs and telemetry redact authorization headers, access/refresh tokens, authorization codes, OTP values, and mask email/mobile values.
+- Review per-environment budget, traffic, failure, and latency alerts.
+
+### Legacy Blob RBAC
+
+The existing Core API, NLP API, and NLP worker retain storage-account-scoped `Storage Blob Data Contributor` assignments so this chat-infrastructure rollout does not revoke permissions from deployed workloads. The new Core worker uses container-scoped `Storage Blob Data Owner` assignments for `profile-images-pending`, `profile-images`, and `chat-files` so malware scanning can read Defender blob-index tags. After each existing workload's Blob usage is confirmed, replace its broad assignment with explicitly required container scopes in a separate staged migration.
 
 ## MVP infrastructure coverage
 
