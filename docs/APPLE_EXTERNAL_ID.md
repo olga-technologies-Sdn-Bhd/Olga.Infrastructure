@@ -83,7 +83,7 @@ Never copy the dev Service ID, key, private key, Entra domain, or return URL int
 
 `bootstrap/external-directory` accepts the optional non-secret `apple_identity_provider_id`. After Apple is configured, use the exact provider object ID printed by the matching workflow on any later directory-root Terraform plan so that a future user-flow update retains Apple. The private key must never be passed to Terraform.
 
-The React Native/Expo handoff, including the optional `domain_hint=apple` route and the rule that no Apple identifier or credential is added to the mobile environment, is maintained in [MOBILE_ENTRA_EXTERNAL_ID.md](MOBILE_ENTRA_EXTERNAL_ID.md#mobile-ui-provider-contract).
+The bare React Native provider handoff and the rule that Apple provider credentials stay in Entra are maintained in [MOBILE_ENTRA_EXTERNAL_ID.md](MOBILE_ENTRA_EXTERNAL_ID.md#mobile-ui-provider-contract).
 
 Microsoft references:
 

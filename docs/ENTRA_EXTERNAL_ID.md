@@ -180,7 +180,7 @@ The root Terraform `tenant_id` identifies the Entra tenant that contains the Azu
 
 ## Mobile runtime sequence
 
-The complete React Native/Expo implementation and verification procedure is in [MOBILE_ENTRA_EXTERNAL_ID.md](MOBILE_ENTRA_EXTERNAL_ID.md).
+The current bare React Native client contract and verification procedure are in [MOBILE_ENTRA_EXTERNAL_ID.md](MOBILE_ENTRA_EXTERNAL_ID.md).
 
 The current mobile implementation is browser-delegated for Email OTP, Google, and Apple:
 
