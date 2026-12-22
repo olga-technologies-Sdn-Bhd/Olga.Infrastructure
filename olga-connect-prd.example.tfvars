@@ -53,4 +53,4 @@ enable_malware_scanning = true
 
 # Keep false until the mobile application sends bearer tokens. Admin routes use
 # the separate AdminAuthentication configuration and fail closed independently.
-core_authentication_enforced = false
+core_authentication_enforced = true

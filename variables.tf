@@ -344,9 +344,9 @@ variable "core_worker_min_replicas" {
 }
 
 variable "core_authentication_enforced" {
-  description = "Reserved for the later mobile bearer-token migration. It must remain false while mobile routes still accept X-Member-Id. Admin routes use admin_identity independently."
+  description = "Member session enforcement is mandatory in Core and NLP. Admin JWT authentication remains separate."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "admin_identity" {

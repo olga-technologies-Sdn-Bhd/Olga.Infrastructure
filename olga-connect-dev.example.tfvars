@@ -45,4 +45,4 @@ enable_malware_scanning = true
 
 # Keep false: this flag is reserved for the later mobile token migration.
 # AdminAuthentication protects only /v1/admin/* and /v1/platform-admin/*.
-core_authentication_enforced = false
+core_authentication_enforced = true

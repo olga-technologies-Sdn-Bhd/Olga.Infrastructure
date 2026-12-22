@@ -288,8 +288,8 @@ resource "azurerm_container_app" "core_api" {
         value = join(",", var.external_identity_required_roles)
       }
       env {
-        name  = "Authentication__RequireAuthenticatedUsers"
-        value = "false"
+        name  = "MemberSessions__LifetimeDays"
+        value = "7"
       }
       env {
         name  = "MemberIdentity__MobileClientId"
@@ -719,6 +719,19 @@ resource "azurerm_container_app" "nlp_api" {
         name  = "EmbeddingProvider"
         value = "Azure"
       }
+      # Separate workforce credentials protect internal NLP administration.
+      env {
+        name  = "AdminAuthentication__Issuer"
+        value = var.admin_identity_issuer
+      }
+      env {
+        name  = "AdminAuthentication__Audience"
+        value = var.admin_identity_audience
+      }
+      env {
+        name  = "AdminAuthentication__RequiredScope"
+        value = var.admin_identity_required_scope
+      }
       env {
         name  = "EmbeddingProcessing__Mode"
         value = "Queued"
@@ -971,6 +984,13 @@ resource "azurerm_notification_hub" "this" {
   resource_group_name = var.resource_group_name
   location            = local.chat_auxiliary_location
   tags                = var.tags
+
+  # APNS/FCM credentials are configured and rotated outside Terraform.
+  # AzureRM forces replacement when an existing credential block is removed.
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [apns_credential, gcm_credential]
+  }
 }
 
 resource "azurerm_notification_hub_authorization_rule" "core_worker_send" {

@@ -39,8 +39,8 @@ resource "terraform_data" "production_readiness" {
     }
 
     precondition {
-      condition     = !var.core_authentication_enforced
-      error_message = "core_authentication_enforced must remain false until the separate mobile bearer-token migration removes X-Member-Id compatibility."
+      condition     = var.core_authentication_enforced
+      error_message = "core_authentication_enforced must be true. Deploy database migration 024 and the session-enabled mobile client with the Core/NLP release."
     }
   }
 }
