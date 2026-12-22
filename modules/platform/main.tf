@@ -292,6 +292,14 @@ resource "azurerm_container_app" "core_api" {
         value = "false"
       }
       env {
+        name  = "MemberIdentity__MobileClientId"
+        value = var.external_identity_mobile_client_id
+      }
+      env {
+        name  = "MemberIdentity__RequireVerifiedEmail"
+        value = tostring(var.require_verified_member_email)
+      }
+      env {
         name  = "AdminAuthentication__Issuer"
         value = var.admin_identity_issuer
       }
