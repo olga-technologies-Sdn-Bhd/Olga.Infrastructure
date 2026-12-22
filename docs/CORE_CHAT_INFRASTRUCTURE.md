@@ -39,7 +39,6 @@ The current Core source hosts the SignalR hub, publishes committed chat events, 
 | `AzureAd__TenantId`, `ClientId`, `Audience`, `Issuer` | External ID environment input | Exact token validation boundary |
 | `AzureAd__RequiredScope` | literal `access_as_user` | Delegated API permission |
 | `AzureAd__RequiredRoles` | `external_identity_required_roles` | Optional application roles after directory roles exist |
-| `Authentication__RequireAuthenticatedUsers` | `core_authentication_enforced` | Application enforcement signal; it does not gate infrastructure deployment |
 | `AdminAuthentication__Issuer`, `Audience`, `RequiredScope`, `AllowedRoles` | `admin_identity` | JWT boundary for Core admin route groups only |
 | `SignalR__Endpoint` / `signalr_endpoint` | SignalR resource | Managed realtime endpoint supplied to the Core API and Core worker; no connection string is emitted |
 | `SignalR__Required` | literal `true` when SignalR is enabled | Fails workload startup instead of silently degrading to an in-process or Service-Bus-only path |
@@ -64,7 +63,7 @@ The Core deployment identity has `Container Apps Contributor` only on the Core A
 
 ## Authentication release status
 
-Terraform requires `core_authentication_enforced=false` during this compatibility migration. Admin JWT settings are supplied separately and protect only `/v1/admin/*` and `/v1/platform-admin/*`. Enforcing tokens on member routes remains deferred until the mobile client sends bearer tokens and Core can remove `X-Member-Id` and default-member identity selection without breaking the app.
+Member session authentication is mandatory in dev and prd and is enforced by Core and NLP application code. There is no Terraform or GitHub authentication toggle. Deploy database migration 024, both APIs, and the session-enabled mobile client as one coordinated release; see [MEMBER_SESSIONS.md](MEMBER_SESSIONS.md). Admin JWT settings are supplied separately and protect `/v1/admin/*` and `/v1/platform-admin/*`. Verify deployed member routes reject unauthenticated requests and do not accept `X-Member-Id` or default-member identity selection.
 
 ## MVP infrastructure coverage
 

@@ -37,11 +37,6 @@ resource "terraform_data" "production_readiness" {
       condition     = !var.enable_admin_static_web_app || var.admin_identity != null
       error_message = "The Admin Portal cannot be enabled until admin_identity issuer, audience, scope, roles, SPA client, and redirect URI are configured."
     }
-
-    precondition {
-      condition     = var.core_authentication_enforced
-      error_message = "core_authentication_enforced must be true. Deploy database migration 024 and the session-enabled mobile client with the Core/NLP release."
-    }
   }
 }
 

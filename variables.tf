@@ -343,12 +343,6 @@ variable "core_worker_min_replicas" {
   }
 }
 
-variable "core_authentication_enforced" {
-  description = "Member session enforcement is mandatory in Core and NLP. Admin JWT authentication remains separate."
-  type        = bool
-  default     = true
-}
-
 variable "admin_identity" {
   description = "Microsoft Entra configuration for the Admin Portal and Core admin-only JWT boundary. Keep separate from the mobile External ID registration."
   type = object({

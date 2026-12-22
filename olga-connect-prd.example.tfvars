@@ -51,6 +51,5 @@ enable_notification_hubs = true
 enable_content_safety   = true
 enable_malware_scanning = true
 
-# Keep false until the mobile application sends bearer tokens. Admin routes use
-# the separate AdminAuthentication configuration and fail closed independently.
-core_authentication_enforced = true
+# Member session authentication is mandatory in every environment.
+# Deploy migration 024 and the matching Core, NLP, and mobile releases together.
