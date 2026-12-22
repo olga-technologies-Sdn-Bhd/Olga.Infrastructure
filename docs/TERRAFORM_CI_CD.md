@@ -110,6 +110,8 @@ prd: olga/prd.tfstate
 
 The `azurerm` backend uses Azure Blob leases for locking. Plans wait five minutes for a lock and applies wait ten minutes. Job concurrency allows only one apply per environment. Superseded dev plans are cancelled; production plans and active applies are never cancelled.
 
+Before apply, the workflow polls the provisioning state of existing Container Apps that the saved plan will update or delete, every 15 seconds with a shared 15-minute wait budget. It waits for active operations to finish and permits recovery from terminal `Failed` or `Canceled` states. Azure read errors, unknown states, or timeout stop the job before apply. This check does not lock out application deployments in other repositories; coordinate those deployments with infrastructure changes to avoid a new operation starting after the check.
+
 Saved-plan artifacts include the binary plan, a SHA-256 checksum, provenance metadata, and a value-free Markdown summary. Apply verifies the commit, environment, Terraform version, state key, and checksum. Artifacts expire after two days. Treat binary plan artifacts as sensitive because Terraform plans can contain state values; do not copy them to tickets or chat.
 
 Plan/apply command output is suppressed to avoid leaking sensitive values. The job summary contains only environment, commit, and action counts.
@@ -134,6 +136,8 @@ The workflow intentionally has no path filters. GitHub can leave path-filtered r
 4. Revert or correct source through review, then generate and approve a new plan. Never apply an old artifact as rollback.
 5. If state is damaged, back it up and use Blob versioning/soft-delete recovery under two-person control. Never force-unlock until no process owns the lease.
 6. Restore data-bearing services such as PostgreSQL through their backup runbooks; Terraform rollback does not restore deleted data.
+
+For `409 ContainerAppOperationInProgress`, inspect the affected app's Azure Activity Log using the operation ID in the error and allow the active operation to finish. If it remains stuck, investigate that Azure operation before redeploying. Hold application deployments for the affected environment while recovering. An apply may already have changed other resources before the conflict (for example, completing a Notification Hub replacement), so start a new workflow run that creates a fresh plan against current state; do not rerun only the failed apply job or retry its saved plan. The Container App wait reduces conflicts with operations already in progress; it cannot prevent another repository or operator from starting a new update during apply.
 
 ## Private-network runners
 

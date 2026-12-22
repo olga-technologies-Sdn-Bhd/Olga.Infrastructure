@@ -409,6 +409,51 @@ jobs:
           [[ "$(jq -r .state_key plan/manifest.json)" == "$TFSTATE_KEY" ]]
           (cd plan && sha256sum --check --strict tfplan.sha256)
 
+      - name: Wait for existing Container App operations
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          # Only inspect existing apps that this reviewed plan will modify or delete.
+          # Keep the plan JSON (which can contain secrets) out of logs and artifacts.
+          container_app_ids=$(terraform show -json plan/tfplan | jq -r '
+            .resource_changes[]?
+            | select(.mode == "managed" and .type == "azurerm_container_app")
+            | select(any(.change.actions[]; . == "update" or . == "delete"))
+            | .change.before.id // empty
+          ' | sort -u)
+          wait_deadline=$((SECONDS + 900))
+          while IFS= read -r resource_id; do
+            [[ -n "$resource_id" ]] || continue
+            while true; do
+              provisioning_state=$(az resource show --ids "$resource_id" \
+                --api-version 2024-03-01 --query properties.provisioningState \
+                --output tsv --only-show-errors)
+              case "$provisioning_state" in
+                Succeeded)
+                  break
+                  ;;
+                Failed|Canceled)
+                  # Terminal states have no active provisioning operation; allow recovery.
+                  echo "::warning::Container App ${resource_id##*/} is $provisioning_state; proceeding with the reviewed plan."
+                  break
+                  ;;
+                InProgress|Deleting)
+                  if (( SECONDS >= wait_deadline )); then
+                    echo "::error::Timed out waiting for Container App ${resource_id##*/} ($provisioning_state). Inspect its Azure Activity Log before starting a fresh plan/apply run."
+                    exit 1
+                  fi
+                  echo "Waiting for Container App ${resource_id##*/}: $provisioning_state"
+                  sleep 15
+                  ;;
+                *)
+                  echo "::error::Unexpected provisioning state '$provisioning_state' for Container App ${resource_id##*/}."
+                  exit 1
+                  ;;
+              esac
+            done
+          done <<< "$container_app_ids"
+
       - name: Apply exact saved plan
         shell: bash
         env:
