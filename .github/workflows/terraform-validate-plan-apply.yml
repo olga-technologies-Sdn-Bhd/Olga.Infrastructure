@@ -162,7 +162,6 @@ jobs:
       TF_VAR_admin_identity: ${{ vars.ADMIN_IDENTITY }}
       TF_VAR_admin_static_web_app_location: eastasia
       TF_VAR_admin_static_web_app_sku_tier: ${{ needs.quality.outputs.environment == 'prd' && 'Standard' || 'Free' }}
-      TF_VAR_core_authentication_enforced: ${{ vars.CORE_AUTHENTICATION_ENFORCED || 'false' }}
     outputs:
       has_changes: ${{ steps.summary.outputs.has_changes }}
     steps:
@@ -247,7 +246,13 @@ jobs:
                  .type == "change_summary" then
                 .["@message"] // empty
               elif .type == "diagnostic" then
-                "Terraform \(.diagnostic.severity): \(.diagnostic.summary // "unspecified diagnostic")\nResource: \(.diagnostic.address // "not reported")"
+                "Terraform \(.diagnostic.severity): \(.diagnostic.summary // "unspecified diagnostic")\nResource: \(.diagnostic.address // "not reported")",
+                (if .diagnostic.range then
+                   "Location: \(.diagnostic.range.filename):\(.diagnostic.range.start.line)"
+                 else empty end),
+                (if .diagnostic.summary == "Resource precondition failed" then
+                   .diagnostic.detail // empty
+                 else empty end)
               else
                 empty
               end
@@ -471,7 +476,13 @@ jobs:
                .type == "change_summary" then
               .["@message"] // empty
             elif .type == "diagnostic" then
-              "Terraform \(.diagnostic.severity): \(.diagnostic.summary // "unspecified diagnostic")\nResource: \(.diagnostic.address // "not reported")"
+              "Terraform \(.diagnostic.severity): \(.diagnostic.summary // "unspecified diagnostic")\nResource: \(.diagnostic.address // "not reported")",
+              (if .diagnostic.range then
+                 "Location: \(.diagnostic.range.filename):\(.diagnostic.range.start.line)"
+               else empty end),
+              (if .diagnostic.summary == "Resource precondition failed" then
+                 .diagnostic.detail // empty
+               else empty end)
             else
               empty
             end

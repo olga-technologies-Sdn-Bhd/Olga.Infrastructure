@@ -41,7 +41,8 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 | `EXPIRY_DATE` | Review/expiry date in `YYYY-MM-DD` format |
 | `EXTERNAL_IDENTITY` | Non-secret object containing the matching external tenant ID/subdomain/domain, redirect URI, mobile client ID, and API client ID |
 | `TWILIO_VERIFY` | Optional non-secret Twilio Verify object containing the `AC...` Account SID, `SK...` API Key SID, `VA...` Verify Service SID, country, and TTL. Omit to keep the feature disabled. |
-| `CORE_AUTHENTICATION_ENFORCED` | Reserved for the mobile bearer-token migration. Leave unset or set to `false` while Core still accepts `X-Member-Id`. |
+
+Authentication is required after deployment. The workflow uses Terraform's required `core_authentication_enforced=true` default; there is no GitHub authentication toggle. Existing `CORE_AUTHENTICATION_ENFORCED` GitHub variables are unused and can be deleted. Coordinate database migration 024 and the session-enabled mobile client with the Core/NLP release as described in [MEMBER_SESSIONS.md](MEMBER_SESSIONS.md).
 
 Terraform enables Service Bus, SignalR, Notification Hubs, and Content Safety by default. It also selects one Core worker replica in dev and two in prd. No GitHub variables are required for those platform settings.
 
