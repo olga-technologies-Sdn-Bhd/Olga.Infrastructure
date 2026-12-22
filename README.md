@@ -137,7 +137,7 @@ The mobile application uses Microsoft Entra's browser-delegated Authorization Co
 
 The mobile build needs only the environment's non-secret Entra client ID, tenant ID, authority, redirect URI, and API scope. It must never contain the Google secret, Apple Service ID, Apple provider object ID, Team ID, Key ID, `.p8` key, OTPs, authorization codes, or tokens. Use an Expo development or standalone build for callback testing because Expo Go cannot claim the required custom scheme.
 
-The complete runtime values, Expo configuration, `useEntraLogin` hook, provider routing contract, refresh/sign-out behavior, and physical-device verification checklist are maintained in [docs/MOBILE_ENTRA_EXTERNAL_ID.md](docs/MOBILE_ENTRA_EXTERNAL_ID.md).
+The current bare React Native configuration, Core-issued member sessions, provider boundaries, and device verification checklist are maintained in [docs/MOBILE_ENTRA_EXTERNAL_ID.md](docs/MOBILE_ENTRA_EXTERNAL_ID.md).
 
 Member/mobile Core routes and the NLP API require verified member sessions in every environment. `X-Member-Id` and default-member identity selection are not accepted authentication. Admin routes retain their separate workforce JWT boundary. Verify the deployed applications reject unauthenticated member requests as part of the coordinated release.
 
