@@ -379,6 +379,12 @@ variable "admin_identity" {
   }
 }
 
+variable "require_verified_member_email" {
+  description = "Require server-validated email proof whenever an email is supplied for registration or sign-in. Enable with the updated mobile release; may be disabled during a coordinated legacy-client transition."
+  type        = bool
+  default     = true
+}
+
 variable "external_identity_required_roles" {
   description = "Non-secret External ID application-role values enforced by the Core API in addition to access_as_user. Leave empty until roles are defined and assigned in the external directory."
   type        = list(string)

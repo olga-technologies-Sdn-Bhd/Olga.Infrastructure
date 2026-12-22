@@ -228,6 +228,8 @@ module "platform" {
   external_identity_authority              = "https://${var.external_identity.tenant_subdomain}.ciamlogin.com/"
   external_identity_tenant_id              = var.external_identity.tenant_id
   external_identity_client_id              = var.external_identity.api_client_id
+  external_identity_mobile_client_id       = var.external_identity.mobile_client_id
+  require_verified_member_email            = var.require_verified_member_email
   external_identity_audience               = "api://${var.external_identity.api_client_id}"
   external_identity_issuer                 = "https://${var.external_identity.tenant_id}.ciamlogin.com/${var.external_identity.tenant_id}/v2.0"
   external_identity_required_scope         = "access_as_user"
