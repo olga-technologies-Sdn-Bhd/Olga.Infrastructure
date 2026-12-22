@@ -43,6 +43,5 @@ enable_content_safety    = true
 # Mobile attachment downloads remain blocked until Defender reports a clean verdict.
 enable_malware_scanning = true
 
-# Keep false: this flag is reserved for the later mobile token migration.
-# AdminAuthentication protects only /v1/admin/* and /v1/platform-admin/*.
-core_authentication_enforced = false
+# Member session authentication is mandatory in every environment.
+# Deploy migration 024 and the matching Core, NLP, and mobile releases together.

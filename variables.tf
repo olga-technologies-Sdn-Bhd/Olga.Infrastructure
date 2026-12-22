@@ -343,12 +343,6 @@ variable "core_worker_min_replicas" {
   }
 }
 
-variable "core_authentication_enforced" {
-  description = "Reserved for the later mobile bearer-token migration. It must remain false while mobile routes still accept X-Member-Id. Admin routes use admin_identity independently."
-  type        = bool
-  default     = false
-}
-
 variable "admin_identity" {
   description = "Microsoft Entra configuration for the Admin Portal and Core admin-only JWT boundary. Keep separate from the mobile External ID registration."
   type = object({

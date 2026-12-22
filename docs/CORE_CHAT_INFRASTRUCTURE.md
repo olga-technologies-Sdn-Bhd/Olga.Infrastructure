@@ -9,7 +9,7 @@ This document is the deployment contract for the OL-GA MVP Core API and the dedi
 3. `core-nlp-completions` receives only `event_type = 'NlpMatchRequestCompleted.v1'` and the Core worker applies the completion to Core projections. Terraform creates the selective rule first, then idempotently removes Azure's generated catch-all `$Default` rule so first deployment does not require a state import.
 4. `ProfileImageUploaded.v1` and `ChatFileUploaded.v1` are sent to `content-scan`. Where Defender for Storage is supported and enabled, the Core worker waits for its on-upload blob-index verdict before decoding any image, retries while the verdict is pending, and quarantines malicious or failed scans.
 5. Malware-clean images are safely decoded, bounded, orientation-normalized, metadata-stripped, and sent to Azure AI Content Safety. Unsafe images are rejected; only malware-clean and moderation-approved chat files become downloadable.
-6. The standard deployment provisions SignalR, Notification Hubs, and Content Safety. Defender for Storage is enabled only in supported Storage regions. SignalR coordinates and required-at-startup flags are injected into the Core API and Core worker. Notification Hub sending uses a Key Vault-backed send-only SAS connection; APNS/FCM provider credentials remain a protected operator step.
+6. The standard deployment provisions SignalR, Notification Hubs, and Content Safety. Defender for Storage is enabled only in supported Storage regions. SignalR coordinates and required-at-startup flags are injected into the Core API and Core worker. Notification Hub sending uses a Key Vault-backed send-only SAS connection; APNS/FCM provider credentials remain a protected operator step. Terraform preserves the externally managed `apns_credential` and `gcm_credential` blocks, and the Notification Hub has `prevent_destroy` enabled. After adding or rotating push credentials, review a fresh CI plan; never approve a previously saved plan that removes credentials or replaces the hub.
 
 The primary development and production workloads remain in Malaysia West. Because Azure does not offer Notification Hubs, Azure AI Content Safety, or Defender for Storage malware scanning there, Terraform places those auxiliary services and malware-scanned Blob Storage in Southeast Asia. PostgreSQL, Key Vault, Service Bus, private endpoints, and Container Apps remain in Malaysia West. Their access controls, diagnostics, and runtime configuration continue to reference the actual resources.
 
@@ -39,7 +39,6 @@ The current Core source hosts the SignalR hub, publishes committed chat events, 
 | `AzureAd__TenantId`, `ClientId`, `Audience`, `Issuer` | External ID environment input | Exact token validation boundary |
 | `AzureAd__RequiredScope` | literal `access_as_user` | Delegated API permission |
 | `AzureAd__RequiredRoles` | `external_identity_required_roles` | Optional application roles after directory roles exist |
-| `Authentication__RequireAuthenticatedUsers` | `core_authentication_enforced` | Application enforcement signal; it does not gate infrastructure deployment |
 | `AdminAuthentication__Issuer`, `Audience`, `RequiredScope`, `AllowedRoles` | `admin_identity` | JWT boundary for Core admin route groups only |
 | `SignalR__Endpoint` / `signalr_endpoint` | SignalR resource | Managed realtime endpoint supplied to the Core API and Core worker; no connection string is emitted |
 | `SignalR__Required` | literal `true` when SignalR is enabled | Fails workload startup instead of silently degrading to an in-process or Service-Bus-only path |
@@ -62,9 +61,45 @@ The Core deployment identity has `Container Apps Contributor` only on the Core A
 - Production alerts cover API/worker replica loss, Service Bus backlog and dead letters, SignalR system errors/server connections plus 70% warning and 85% critical connection-capacity thresholds, Notification Hubs failures/invalid tokens, and PostgreSQL CPU/memory/storage pressure.
 - A database-outbox age/count alert requires the Core worker to emit an Application Insights metric. Azure Monitor cannot query an application table with a native resource metric; add that metric in Core before claiming outbox-backlog monitoring is complete.
 
-## Authentication release status
+## Authentication and security
 
-Terraform requires `core_authentication_enforced=false` during this compatibility migration. Admin JWT settings are supplied separately and protect only `/v1/admin/*` and `/v1/platform-admin/*`. Enforcing tokens on member routes remains deferred until the mobile client sends bearer tokens and Core can remove `X-Member-Id` and default-member identity selection without breaking the app.
+### Member session deployment
+
+Apply database migration 024_member_sessions.sql first. Core and NLP must use the same database and the runtime olga_dml_writer permission role. Neither API accepts X-Member-Id as authentication. Deploy both APIs and the session-enabled mobile client as one coordinated release; old clients must sign in again and cannot continue using header identity.
+
+Core issues a seven-day opaque session after successful verified email/phone registration or lookup. Only its hash is stored. No signing key or additional identity provider is needed. Expiry requires sign-in; logout revokes the current session, and inactive/deleting accounts fail validation on every request. Admin Portal authentication remains workforce JWT-based; NLP internal evaluation additionally requires Olga.PlatformAdmin, its delegated scope and an active database admin principal.
+
+Both APIs set transaction-local olga.actor_id from their verified caller; background jobs retain their existing attribution. Direct SQL and EF writes use audited transactions. Keep existing ETag and Idempotency-Key headers.
+
+Validation is reserved for CI/deployment. Do not apply infrastructure or migrations just to inspect these changes.
+
+CI verification (not run locally):
+
+- Core repository: `dotnet test Olga.Core.slnx`
+- NLP repository: `dotnet test Olga.Nlp.sln`
+- Mobile app directory: `npm test -- --runInBand` and `npx tsc --noEmit`
+- Migrated CI database, from the database directory: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/verify_member_sessions.sql`
+
+### Authentication requirements and remaining security debt
+
+The previous temporary unauthenticated member API exception is no longer permitted in dev or prd. Core and NLP must enforce verified member sessions in application code with no Terraform or GitHub opt-out. `X-Member-Id` and default-member identity selection are not accepted authentication.
+
+Follow the [member session deployment steps](#member-session-deployment) for database migration 024 and the coordinated Core, NLP, and mobile release. Core admin routes retain their separate workforce JWT, scope, role, and database-principal checks. Infrastructure configuration alone does not verify the behavior of deployed application images; deployment verification must confirm that unauthenticated member requests are rejected.
+
+### Operations and verification
+
+- Remove development identity shortcuts.
+- Protect or disable Swagger in prd.
+- Add negative authentication tests.
+- Add object-ownership authorization tests.
+- Ensure both APIs enforce member sessions in dev and prd and cannot enable a legacy member selector through configuration.
+- Confirm unauthenticated requests are rejected after enforcement.
+- Verify logs and telemetry redact authorization headers, access/refresh tokens, authorization codes, OTP values, and mask email/mobile values.
+- Review per-environment budget, traffic, failure, and latency alerts.
+
+### Legacy Blob RBAC
+
+The existing Core API, NLP API, and NLP worker retain storage-account-scoped `Storage Blob Data Contributor` assignments so this chat-infrastructure rollout does not revoke permissions from deployed workloads. The new Core worker uses container-scoped `Storage Blob Data Owner` assignments for `profile-images-pending`, `profile-images`, and `chat-files` so malware scanning can read Defender blob-index tags. After each existing workload's Blob usage is confirmed, replace its broad assignment with explicitly required container scopes in a separate staged migration.
 
 ## MVP infrastructure coverage
 

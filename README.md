@@ -2,7 +2,7 @@
 
 Terraform project for isolated OLGA Connect development and production environments. GitHub uses `dev` and `prd`; Terraform retains its established internal values `dev` and `prod`.
 
-GitHub Actions validation, planning, deployment, environment setup, and incident guidance are documented in [docs/TERRAFORM_CI_CD.md](docs/TERRAFORM_CI_CD.md). The Core worker, chat messaging, realtime, push, credential handoff, and configuration matrix are in [docs/CORE_CHAT_INFRASTRUCTURE.md](docs/CORE_CHAT_INFRASTRUCTURE.md). Microsoft Entra External ID Email OTP and Google setup is documented in [docs/ENTRA_EXTERNAL_ID.md](docs/ENTRA_EXTERNAL_ID.md), the independent Apple federation workflow is documented in [docs/APPLE_EXTERNAL_ID.md](docs/APPLE_EXTERNAL_ID.md), Twilio Verify phone authentication is documented in [docs/TWILIO_VERIFY.md](docs/TWILIO_VERIFY.md), and the mobile integration steps are in [docs/MOBILE_ENTRA_EXTERNAL_ID.md](docs/MOBILE_ENTRA_EXTERNAL_ID.md), with the accepted temporary unauthenticated-API risk in [docs/SECURITY_DEBT.md](docs/SECURITY_DEBT.md).
+GitHub Actions validation, planning, deployment, environment setup, and incident guidance are documented in [docs/TERRAFORM_CI_CD.md](docs/TERRAFORM_CI_CD.md). The Core worker, chat messaging, realtime, push, credential handoff, and configuration matrix are in [docs/CORE_CHAT_INFRASTRUCTURE.md](docs/CORE_CHAT_INFRASTRUCTURE.md). Microsoft Entra External ID Email OTP and Google setup is documented in [docs/ENTRA_EXTERNAL_ID.md](docs/ENTRA_EXTERNAL_ID.md), the independent Apple federation workflow is documented in [docs/APPLE_EXTERNAL_ID.md](docs/APPLE_EXTERNAL_ID.md), Twilio Verify phone authentication is documented in [docs/TWILIO_VERIFY.md](docs/TWILIO_VERIFY.md), and the mobile integration steps are in [docs/MOBILE_ENTRA_EXTERNAL_ID.md](docs/MOBILE_ENTRA_EXTERNAL_ID.md). Member session deployment and security follow-up are covered in the [Core infrastructure runbook](docs/CORE_CHAT_INFRASTRUCTURE.md#authentication-and-security).
 
 ## Provisioned baseline
 
@@ -80,7 +80,7 @@ SignalR per-message diagnostics are off by default in dev and on in production. 
 
 Production also uses a zone-redundant Container Apps environment, Premium zone-redundant ACR, ZRS Blob Storage, and PostgreSQL General Purpose compute with 128 GiB storage, automatic storage growth, and 35-day retention. The production PostgreSQL standby is disabled by default for the MVP cost baseline and can be restored with `postgres_prod_high_availability_enabled`; geo-redundant backup remains separately configurable and disabled in Malaysia West because Azure does not support it there. The production resource-group budget is $700 per month with the same actual and forecast alerts as dev. Production telemetry retains 90 days, has a 5-GB daily cap with full sampling, and alerts the configured `budget_alert_emails` recipients for replica loss, container CPU/memory pressure, and PostgreSQL CPU/memory/storage pressure. Confirm SKU and availability-zone support in the selected Azure region during the reviewed production plan.
 
-The Core and NLP APIs have external HTTPS ingress. Keep `core_authentication_enforced=false` until the mobile client sends bearer tokens and the separate member-authentication migration removes `X-Member-Id`/default-member identity selection. Admin authentication is configured independently through `admin_identity` and applies only to `/v1/admin/*` and `/v1/platform-admin/*`.
+The Core and NLP APIs have external HTTPS ingress. Member session authentication is mandatory in dev and prd, with no deployment toggle. Deploy database migration 024 and the session-enabled mobile client with the Core/NLP release; see [member session deployment](docs/CORE_CHAT_INFRASTRUCTURE.md#member-session-deployment). Admin authentication is configured independently through `admin_identity` and applies only to `/v1/admin/*` and `/v1/platform-admin/*`.
 
 The API URL outputs use each Container App's stable ingress hostname rather than a revision-specific hostname, so application releases do not change the published URL. They remain available with:
 
@@ -139,4 +139,37 @@ The mobile build needs only the environment's non-secret Entra client ID, tenant
 
 The complete runtime values, Expo configuration, `useEntraLogin` hook, provider routing contract, refresh/sign-out behavior, and physical-device verification checklist are maintained in [docs/MOBILE_ENTRA_EXTERNAL_ID.md](docs/MOBILE_ENTRA_EXTERNAL_ID.md).
 
-Existing member/mobile Core routes, NLP API, Swagger, and health endpoints retain their current authentication behavior. The mobile application can acquire a token but does not yet send one through its API client, so `core_authentication_enforced` must remain false. This accepted risk excludes the separately protected Core admin route groups.
+Member/mobile Core routes and the NLP API require verified member sessions in every environment. `X-Member-Id` and default-member identity selection are not accepted authentication. Admin routes retain their separate workforce JWT boundary. Verify the deployed applications reject unauthenticated member requests as part of the coordinated release.
+
+## Infrastructure decisions
+
+- Terraform is the sole owner of Azure resources in this environment; Portal edits must be reconciled into code.
+- Each environment uses an isolated resource group, state key, PostgreSQL server, identities, and secrets.
+- PostgreSQL, Blob Storage, and Key Vault use private networking; runtime services enter through the Container Apps VNet.
+- GitHub Actions authenticates with OIDC. Stored Azure client secrets are prohibited.
+- Database schema deployment is a separate gated operation; API startup never performs DDL.
+- Development and production examples provision private Azure OpenAI and configure queued NLP
+  processing with `text-embedding-3-small`; fake inline embeddings are local-development behavior,
+  not the deployed baseline.
+- API Management remains feature-gated. Azure OpenAI and the admin site remain configurable, but
+  the reviewed development and production examples enable them.
+- The initial database password enables schema bootstrap. Replace runtime database password use with Entra workload authentication before production.
+- Exactly two deployment environments are supported externally: `dev` and `prd`. The established Terraform values remain `dev` and `prod`; CI maps `prd` to `prod`, and unsupported values fail validation.
+- External tenant creation is isolated in `bootstrap/external-tenant` and uses the existing AzAPI provider with separate state. `bootstrap/external-directory` creates the Email OTP user-flow and application baseline. Independent Microsoft Graph workflows create or rotate Google and Apple and associate them with that existing flow, so provider credentials never enter Terraform state; later directory plans retain the associations by using only the non-secret provider object IDs.
+- Core outbox and completion processing runs in a dedicated Core worker Container App and user-assigned identity. The existing NLP worker remains a separate PostgreSQL-polling workload.
+- Service Bus contains only entities with a current consumer: `integration-events`, the filtered `core-nlp-completions` subscription, and `content-scan`. RBAC is entity-scoped; Core API and NLP identities do not receive namespace-wide messaging roles.
+- Service Bus, SignalR, Notification Hubs, and Content Safety remain explicit cost-bearing feature
+  flags; the reviewed development and production examples enable all four for the standard chat
+  baseline. SignalR and Service Bus remain in Malaysia West; because Notification Hubs and Content
+  Safety are unavailable there, only those two services use Southeast Asia. External provider
+  credentials remain outside Terraform state.
+- Notification Hubs data-plane access uses a dedicated send-only SAS authorization rule because
+  the service does not support managed-identity data-plane roles. Terraform stores its connection
+  string as sensitive remote state and in the private Key Vault. The URI is prepared for the later
+  Core integration without changing the current Core API or worker configuration.
+- Notification Hubs has no diagnostic setting targeting Log Analytics because its metric export is
+  disabled and its operational logs do not support that destination. Azure Activity Log and direct
+  platform-metric alerts provide the supported monitoring baseline.
+- Entra External ID manages Email OTP, Google, and Apple login. Core and NLP must enforce verified member sessions in dev and prd with no deployment opt-out; see the [authentication and security runbook](docs/CORE_CHAT_INFRASTRUCTURE.md#authentication-and-security).
+- Microsoft Entra External ID remains the authority for Email OTP, Google, and Apple. Twilio Verify is an optional, separately credentialed provider for SMS phone-possession verification; OLGA Core, not Twilio, links phone identities and issues OLGA access and refresh tokens. Each environment uses a distinct Twilio account/subaccount, Verify Service, restricted API key, signing key, and Key Vault secrets. Terraform carries only the non-secret Account SID, API Key SID, Verify Service SID, and runtime settings; it never owns provider credential values or OTP values.
+- Twilio credentials are provisioned out-of-band into the existing private Key Vault and exposed to Core through versionless references using the existing Core managed identity and RBAC. Enabling Twilio creates no new Azure service, identity, endpoint, queue, worker, firewall rule, or role assignment. The Container Apps subnet has no Terraform-managed egress restriction, so Core can use outbound HTTPS to `verify.twilio.com:443`.
