@@ -668,13 +668,13 @@ resource "azurerm_container_app" "core_worker" {
     ignore_changes = [template[0].container[0].image]
 
     precondition {
-      condition     = (var.privacy_deletion_entra_client_id == null) == (var.privacy_deletion_entra_secret_uri == null)
-      error_message = "Provide both the privacy deletion Entra client ID and its Key Vault secret URI."
+      condition     = var.privacy_deletion_entra_client_id != null && var.privacy_deletion_entra_secret_uri != null
+      error_message = "Account deletion requires an Entra deletion application and its Key Vault secret URI in every environment."
     }
 
     precondition {
-      condition     = var.environment != "prod" || (var.privacy_deletion_entra_client_id != null && var.privacy_deletion_entra_secret_uri != null)
-      error_message = "Production account deletion requires an Entra deletion application and its Key Vault secret URI."
+      condition     = try(startswith(var.privacy_deletion_entra_secret_uri, "${var.key_vault_uri}secrets/"), false)
+      error_message = "The deletion credential must reference this environment's runtime Key Vault."
     }
   }
 

@@ -159,6 +159,8 @@ jobs:
       TF_VAR_cost_center: ${{ vars.COST_CENTER }}
       TF_VAR_expiry_date: ${{ vars.EXPIRY_DATE }}
       TF_VAR_external_identity: ${{ vars.EXTERNAL_IDENTITY }}
+      PRIVACY_DELETION_ENTRA_CLIENT_ID: ${{ vars.PRIVACY_DELETION_ENTRA_CLIENT_ID }}
+      PRIVACY_DELETION_ENTRA_SECRET_URI: ${{ vars.PRIVACY_DELETION_ENTRA_SECRET_URI }}
       TF_VAR_twilio_verify: ${{ vars.TWILIO_VERIFY || '{"enabled":false,"account_sid":null,"api_key_sid":null,"verify_service_sid":null,"default_country_code":"MY","token_ttl_seconds":300}' }}
       TF_VAR_enable_admin_static_web_app: "true"
       TF_VAR_admin_identity: ${{ vars.ADMIN_IDENTITY }}
@@ -191,6 +193,10 @@ jobs:
               exit 1
             fi
           done
+          if [[ -z "$PRIVACY_DELETION_ENTRA_CLIENT_ID" || -z "$PRIVACY_DELETION_ENTRA_SECRET_URI" ]]; then
+            echo "::error::Set both PRIVACY_DELETION_ENTRA_CLIENT_ID and PRIVACY_DELETION_ENTRA_SECRET_URI in the plan GitHub Environment. Both environments require them."
+            exit 1
+          fi
           jq -es 'length == 1 and (.[0] | type == "object")' <<<"$TF_VAR_admin_identity" >/dev/null 2>&1 || {
             echo "::error::Set the ADMIN_IDENTITY GitHub Environment variable to a JSON object with the Admin Portal Entra configuration."
             exit 1
@@ -238,6 +244,8 @@ jobs:
           if [[ -n "$SIGNALR_MESSAGING_LOGS_ENABLED" ]]; then
             export TF_VAR_signalr_messaging_logs_enabled="$SIGNALR_MESSAGING_LOGS_ENABLED"
           fi
+          export TF_VAR_privacy_deletion_entra_client_id="$PRIVACY_DELETION_ENTRA_CLIENT_ID"
+          export TF_VAR_privacy_deletion_entra_secret_uri="$PRIVACY_DELETION_ENTRA_SECRET_URI"
           mkdir plan
           set +e
           terraform plan -input=false -json -detailed-exitcode -lock-timeout=5m \
