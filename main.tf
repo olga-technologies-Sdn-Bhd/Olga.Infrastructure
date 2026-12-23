@@ -286,6 +286,10 @@ resource "azurerm_monitor_action_group" "production" {
 
 resource "azurerm_monitor_metric_alert" "postgres_capacity" {
   for_each = var.environment == "prod" ? {
+    connections = {
+      metric_name = "active_connections"
+      threshold   = 640
+    }
     cpu = {
       metric_name = "cpu_percent"
       threshold   = 80
@@ -303,7 +307,7 @@ resource "azurerm_monitor_metric_alert" "postgres_capacity" {
   name                = "alert-olga-prod-postgres-${each.key}"
   resource_group_name = module.foundation.resource_group_name
   scopes              = [module.data.postgres_server_id]
-  description         = "Production PostgreSQL ${each.key} utilization is above 80 percent."
+  description         = format("Production PostgreSQL %s exceeded %d.", each.value.metric_name, each.value.threshold)
   severity            = 1
   frequency           = "PT5M"
   window_size         = "PT15M"

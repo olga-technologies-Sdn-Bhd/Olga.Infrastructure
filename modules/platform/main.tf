@@ -212,6 +212,10 @@ resource "azurerm_container_app" "core_api" {
       memory = var.environment == "prod" ? "1Gi" : "0.5Gi"
 
       env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "20" : "8"
+      }
+      env {
         name  = "ASPNETCORE_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -515,12 +519,34 @@ resource "azurerm_container_app" "core_worker" {
     max_replicas                     = var.environment == "prod" ? 4 : 1
     termination_grace_period_seconds = 60
 
+    dynamic "custom_scale_rule" {
+      for_each = var.environment == "prod" && var.servicebus_fully_qualified_namespace != null ? toset(["content-scan", "core-nlp-completions"]) : toset([])
+      content {
+        name             = custom_scale_rule.value
+        custom_rule_type = "azure-servicebus"
+        identity_id      = var.core_worker_identity_id
+        metadata = merge({
+          namespace    = split(".", var.servicebus_fully_qualified_namespace)[0]
+          messageCount = "20"
+          }, custom_scale_rule.value == "content-scan" ? tomap({
+            queueName = "content-scan"
+            }) : tomap({
+            topicName        = "integration-events"
+            subscriptionName = "core-nlp-completions"
+        }))
+      }
+    }
+
     container {
       name   = "core-worker"
       image  = var.core_worker_image
       cpu    = var.environment == "prod" ? 0.5 : 0.25
       memory = var.environment == "prod" ? "1Gi" : "0.5Gi"
 
+      env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "20" : "6"
+      }
       env {
         name  = "DOTNET_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
@@ -745,6 +771,10 @@ resource "azurerm_container_app" "nlp_api" {
       memory = var.environment == "prod" ? "2Gi" : "0.5Gi"
 
       env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "20" : "7"
+      }
+      env {
         name  = "ASPNETCORE_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -903,6 +933,10 @@ resource "azurerm_container_app" "nlp_worker" {
       cpu    = var.environment == "prod" ? 1.0 : 0.25
       memory = var.environment == "prod" ? "2Gi" : "0.5Gi"
 
+      env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "15" : "4"
+      }
       env {
         name  = "DOTNET_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
