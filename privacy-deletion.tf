@@ -34,7 +34,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "privacy_deletion" {
   tags                 = local.tags
 
   criteria {
-    query = <<-KQL
+    query                   = <<-KQL
       let logs = ContainerAppConsoleLogs_CL
         | where ContainerAppName_s == "ca-olga-core-worker-prod";
       let attention = logs
