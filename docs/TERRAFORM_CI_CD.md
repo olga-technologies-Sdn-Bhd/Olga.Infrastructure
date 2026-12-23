@@ -40,7 +40,19 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 | `COST_CENTER` | Cost allocation tag, such as `olga-connect` |
 | `EXPIRY_DATE` | Review/expiry date in `YYYY-MM-DD` format |
 | `EXTERNAL_IDENTITY` | Non-secret object containing the matching external tenant ID/subdomain/domain, redirect URI, mobile client ID, and API client ID |
+| `PRIVACY_DELETION_ENTRA_CLIENT_ID` | Dedicated deletion application's client ID in the matching External ID tenant. Required in `dev-plan` and `prd-plan`. |
+| `PRIVACY_DELETION_ENTRA_SECRET_URI` | Key Vault secret URI for that application's client secret. Required in `dev-plan` and `prd-plan`. Store the credential value in the runtime Key Vault. |
 | `TWILIO_VERIFY` | Optional non-secret Twilio Verify object containing the `AC...` Account SID, `SK...` API Key SID, `VA...` Verify Service SID, country, and TTL. Omit to keep the feature disabled. |
+
+### Account deletion setup (dev and prd)
+
+Complete these steps independently in each environment, starting with dev.
+
+1. In the matching **External ID tenant**, create a single-tenant app registration named `olga_privacy_deletion_dev` or `olga_privacy_deletion_prd`. Under API permissions, add Microsoft Graph application permission `User.ReadWrite.All` and grant tenant admin consent. No directory administrator role is required for the app.
+2. Create an application client secret. Save its value as `PRIVACY_DELETION_ENTRA_CLIENT_SECRET` in the protected `dev` or `prd` GitHub Environment secrets.
+3. Run **Account Deletion - Configure Key Vault Credential** for that environment. It writes the credential through Azure's control plane to the environment's runtime Key Vault and reports the versionless URI in the job summary.
+4. Set `PRIVACY_DELETION_ENTRA_CLIENT_ID` to the registration's application (client) ID and `PRIVACY_DELETION_ENTRA_SECRET_URI` to the reported URI in `dev-plan` or `prd-plan`.
+5. Run **Terraform - Validate, Plan, Apply** for that environment. Ensure database migration `025_entra_account_deletion.sql` and the matching Core API and worker release are deployed. Verify account deletion with a disposable email-based account before enabling testers.
 
 Authentication is mandatory in both dev and prd. There is no Terraform or GitHub authentication toggle; Core and NLP enforce member sessions in application code. Remove obsolete authentication overrides from deployment configuration. Coordinate database migration 024 and the session-enabled mobile client with the Core/NLP release as described in [member session deployment](CORE_CHAT_INFRASTRUCTURE.md#member-session-deployment).
 
