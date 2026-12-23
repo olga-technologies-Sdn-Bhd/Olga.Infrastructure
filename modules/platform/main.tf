@@ -447,6 +447,7 @@ resource "azurerm_container_app" "core_api" {
           port                    = 8080
           path                    = "/ready"
           initial_delay           = 10
+          timeout                 = 5
           interval_seconds        = 10
           failure_count_threshold = 6
         }
