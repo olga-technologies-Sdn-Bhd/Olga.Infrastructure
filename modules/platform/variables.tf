@@ -7,6 +7,7 @@ variable "container_apps_subnet_id" { type = string }
 variable "private_endpoint_subnet_id" { type = string }
 variable "virtual_network_id" { type = string }
 variable "log_analytics_workspace_id" { type = string }
+variable "log_analytics_workspace_guid" { type = string }
 variable "application_insights_connection_string" {
   type      = string
   sensitive = true

@@ -38,6 +38,12 @@ resource "azurerm_role_assignment" "core_acr_pull" {
   principal_id         = var.core_identity_principal_id
 }
 
+resource "azurerm_role_assignment" "core_error_monitor" {
+  scope                = var.log_analytics_workspace_id
+  role_definition_name = "Log Analytics Data Reader"
+  principal_id         = var.core_identity_principal_id
+}
+
 resource "azurerm_role_assignment" "core_worker_acr_pull" {
   scope                = var.acr_id
   role_definition_name = "AcrPull"
@@ -212,6 +218,14 @@ resource "azurerm_container_app" "core_api" {
       memory = var.environment == "prod" ? "1Gi" : "0.5Gi"
 
       env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "20" : "8"
+      }
+      env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
+      env {
         name  = "ASPNETCORE_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -234,6 +248,14 @@ resource "azurerm_container_app" "core_api" {
       env {
         name  = "Diagnostics__IncludeExceptionDetails"
         value = var.environment == "prod" ? "false" : "true"
+      }
+      env {
+        name  = "ErrorMonitor__WorkspaceId"
+        value = var.log_analytics_workspace_guid
+      }
+      env {
+        name  = "ErrorMonitor__Environment"
+        value = var.environment
       }
       env {
         name  = "AZURE_CLIENT_ID"
@@ -515,12 +537,38 @@ resource "azurerm_container_app" "core_worker" {
     max_replicas                     = var.environment == "prod" ? 4 : 1
     termination_grace_period_seconds = 60
 
+    dynamic "custom_scale_rule" {
+      for_each = var.environment == "prod" && var.servicebus_fully_qualified_namespace != null ? toset(["content-scan", "core-nlp-completions"]) : toset([])
+      content {
+        name             = custom_scale_rule.value
+        custom_rule_type = "azure-servicebus"
+        identity_id      = var.core_worker_identity_id
+        metadata = merge({
+          namespace    = split(".", var.servicebus_fully_qualified_namespace)[0]
+          messageCount = "20"
+          }, custom_scale_rule.value == "content-scan" ? tomap({
+            queueName = "content-scan"
+            }) : tomap({
+            topicName        = "integration-events"
+            subscriptionName = "core-nlp-completions"
+        }))
+      }
+    }
+
     container {
       name   = "core-worker"
       image  = var.core_worker_image
       cpu    = var.environment == "prod" ? 0.5 : 0.25
       memory = var.environment == "prod" ? "1Gi" : "0.5Gi"
 
+      env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "20" : "6"
+      }
+      env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
       env {
         name  = "DOTNET_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
@@ -745,6 +793,14 @@ resource "azurerm_container_app" "nlp_api" {
       memory = var.environment == "prod" ? "2Gi" : "0.5Gi"
 
       env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "20" : "7"
+      }
+      env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
+      env {
         name  = "ASPNETCORE_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -903,6 +959,14 @@ resource "azurerm_container_app" "nlp_worker" {
       cpu    = var.environment == "prod" ? 1.0 : 0.25
       memory = var.environment == "prod" ? "2Gi" : "0.5Gi"
 
+      env {
+        name  = "Database__MaxPoolSize"
+        value = var.environment == "prod" ? "15" : "4"
+      }
+      env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
       env {
         name  = "DOTNET_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"

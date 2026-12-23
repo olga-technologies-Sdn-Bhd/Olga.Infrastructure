@@ -11,6 +11,8 @@ The mobile app is bare React Native. Its maintained configuration is in the mobi
 
 ## Mobile UI provider contract
 
+Release-scoped OLGA branding, provider-console steps, existing logo sources and device checks are documented in [Authentication branding for this release](AUTHENTICATION_BRANDING_RELEASE.md).
+
 Provider routing is implemented in the mobile repository’s `src/auth/useEntraLogin.ts` and `src/auth/entraConfig.ts`. Email, Google, and Apple use the selected environment’s identity registration and callback. Keep Apple signing credentials and Google provider secrets in the identity-provider configuration, not in the app. Google contact import is a separate integration from sign-in.
 
 ## Identity and member sessions

@@ -335,11 +335,11 @@ variable "core_worker_min_replicas" {
   default     = null
 
   validation {
-    condition = var.core_worker_min_replicas == null || (
-      (var.environment == "prod" && var.core_worker_min_replicas >= 2 && var.core_worker_min_replicas <= 5) ||
+    condition = var.core_worker_min_replicas == null ? true : (
+      (var.environment == "prod" && var.core_worker_min_replicas >= 2 && var.core_worker_min_replicas <= 4) ||
       (var.environment == "dev" && contains([0, 1], var.core_worker_min_replicas))
     )
-    error_message = "core_worker_min_replicas must be 0 or 1 in development, or between 2 and 5 in production."
+    error_message = "core_worker_min_replicas must be 0 or 1 in development, or between 2 and 4 in production."
   }
 }
 
