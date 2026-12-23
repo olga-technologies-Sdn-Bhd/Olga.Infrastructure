@@ -488,6 +488,15 @@ resource "azurerm_container_app" "core_worker" {
   }
 
   dynamic "secret" {
+    for_each = var.privacy_deletion_entra_secret_uri == null ? [] : [var.privacy_deletion_entra_secret_uri]
+    content {
+      name                = "privacy-deletion-entra"
+      key_vault_secret_id = secret.value
+      identity            = var.core_worker_identity_id
+    }
+  }
+
+  dynamic "secret" {
     for_each = var.enable_notification_hubs ? [1] : []
     content {
       name                = "notification-hub-send"
@@ -515,6 +524,32 @@ resource "azurerm_container_app" "core_worker" {
       env {
         name  = "DOTNET_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
+      }
+      env {
+        name  = "PrivacyDeletion__Entra__TenantId"
+        value = var.external_identity_tenant_id
+      }
+      dynamic "env" {
+        for_each = var.privacy_deletion_entra_client_id == null ? [] : [var.privacy_deletion_entra_client_id]
+        content {
+          name  = "PrivacyDeletion__Entra__ClientId"
+          value = env.value
+        }
+      }
+      dynamic "env" {
+        for_each = var.privacy_deletion_entra_secret_uri == null ? [] : [1]
+        content {
+          name        = "PrivacyDeletion__Entra__ClientSecret"
+          secret_name = "privacy-deletion-entra"
+        }
+      }
+      env {
+        name  = "PrivacyDeletion__CleanupTargetMinutes"
+        value = "5"
+      }
+      env {
+        name  = "PrivacyDeletion__StuckAfterMinutes"
+        value = "15"
       }
       env {
         name        = "ConnectionStrings__PostgreSql"
@@ -631,6 +666,16 @@ resource "azurerm_container_app" "core_worker" {
 
   lifecycle {
     ignore_changes = [template[0].container[0].image]
+
+    precondition {
+      condition     = (var.privacy_deletion_entra_client_id == null) == (var.privacy_deletion_entra_secret_uri == null)
+      error_message = "Provide both the privacy deletion Entra client ID and its Key Vault secret URI."
+    }
+
+    precondition {
+      condition     = var.environment != "prod" || (var.privacy_deletion_entra_client_id != null && var.privacy_deletion_entra_secret_uri != null)
+      error_message = "Production account deletion requires an Entra deletion application and its Key Vault secret URI."
+    }
   }
 
   depends_on = [

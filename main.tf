@@ -222,6 +222,8 @@ module "platform" {
   core_worker_min_replicas                 = local.core_worker_min_replicas
   external_identity_authority              = "https://${var.external_identity.tenant_subdomain}.ciamlogin.com/"
   external_identity_tenant_id              = var.external_identity.tenant_id
+  privacy_deletion_entra_client_id         = var.privacy_deletion_entra_client_id
+  privacy_deletion_entra_secret_uri        = var.privacy_deletion_entra_secret_uri
   external_identity_client_id              = var.external_identity.api_client_id
   external_identity_mobile_client_id       = var.external_identity.mobile_client_id
   require_verified_member_email            = var.require_verified_member_email
