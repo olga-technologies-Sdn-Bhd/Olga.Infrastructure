@@ -140,6 +140,13 @@ For each environment, a protected operator must:
 
 Use separate APNS keys/FCM projects and Key Vault secrets for dev and production. Rotation must update Key Vault and the provider configuration without revealing values in logs.
 
+For production, configure `nh-olga-prod` with FCM v1 credentials from the company-owned Firebase
+project `olga-prod` (project number `900198494407`) and APNS token authentication using team
+`Y3X4KPFWM9`, bundle `com.olga.connect`, and the Production endpoint. The Firebase Android and iOS
+apps both use `com.olga.connect`. Keep the existing `olga-dev` project and dev hub configuration.
+The Android `google-services.json` and iOS `GoogleService-Info.plist` are app configuration files;
+use the separate Firebase service-account JSON and Apple APNS `.p8` key for the Notification Hub.
+
 ## Phase 2 files
 
 `chat-files` remains private, behind the Storage private endpoint, with public blob access and shared-key access disabled. The Core worker receives container-scoped managed-identity access; the Core API retains its pre-existing storage-account assignment pending a separately reviewed RBAC migration. The API streams authorized downloads and never returns a SAS URL. Downloads remain blocked until Defender for Storage reports a clean malware verdict and, for images, Azure AI Content Safety approves the normalized image. In development and production, when malware scanning is enabled and the primary region is Malaysia West, `storage_location` defaults to Southeast Asia; it may be overridden with another reviewed Defender-supported region. Production planning fails unless its effective Storage region can enable the required scanner. Rejected, failed, and timed-out scans remain quarantined.
