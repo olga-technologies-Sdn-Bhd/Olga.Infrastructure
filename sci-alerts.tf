@@ -5,7 +5,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "sci_publication" {
   resource_group_name  = module.foundation.resource_group_name
   location             = var.location
   scopes               = [module.foundation.log_analytics_workspace_id]
-  description          = "SCI publication failed, scoring exhausted retries, or a projection is overdue."
+  description          = "SCI publication failed, scoring exhausted retries, a projection is overdue, or estimated membership is inconsistent."
   severity             = 1
   evaluation_frequency = "PT5M"
   window_duration      = "PT10M"
@@ -17,6 +17,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "sci_publication" {
       | where ContainerAppName_s in ("ca-olga-core-worker-prod", "ca-olga-nlp-worker-prod")
       | where Log_s contains "SCI_PUBLICATION_" or Log_s contains "SCI scoring queue is blocked"
           or Log_s contains "SCI relationship maintenance failed" or Log_s contains "SCI snapshot failed"
+          or Log_s contains "SCI estimated membership mismatch"
           or Log_s contains "SCI scoring retries exhausted" or Log_s contains "SCI publication overdue"
           or Log_s contains "SCI v2 scoring cycle failed" or Log_s contains "SCI member general-profile embedding cycle failed"
     KQL
