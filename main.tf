@@ -183,6 +183,7 @@ module "platform" {
   private_endpoint_subnet_id               = module.network.private_endpoint_subnet_id
   virtual_network_id                       = module.network.virtual_network_id
   log_analytics_workspace_id               = module.foundation.log_analytics_workspace_id
+  log_analytics_workspace_guid             = module.foundation.log_analytics_workspace_guid
   application_insights_connection_string   = module.foundation.application_insights_connection_string
   acr_id                                   = module.foundation.acr_id
   acr_login_server                         = module.foundation.acr_login_server

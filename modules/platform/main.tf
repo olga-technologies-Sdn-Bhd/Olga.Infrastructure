@@ -38,6 +38,12 @@ resource "azurerm_role_assignment" "core_acr_pull" {
   principal_id         = var.core_identity_principal_id
 }
 
+resource "azurerm_role_assignment" "core_error_monitor" {
+  scope                = var.log_analytics_workspace_id
+  role_definition_name = "Log Analytics Data Reader"
+  principal_id         = var.core_identity_principal_id
+}
+
 resource "azurerm_role_assignment" "core_worker_acr_pull" {
   scope                = var.acr_id
   role_definition_name = "AcrPull"
@@ -216,6 +222,10 @@ resource "azurerm_container_app" "core_api" {
         value = var.environment == "prod" ? "20" : "8"
       }
       env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
+      env {
         name  = "ASPNETCORE_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -238,6 +248,14 @@ resource "azurerm_container_app" "core_api" {
       env {
         name  = "Diagnostics__IncludeExceptionDetails"
         value = var.environment == "prod" ? "false" : "true"
+      }
+      env {
+        name  = "ErrorMonitor__WorkspaceId"
+        value = var.log_analytics_workspace_guid
+      }
+      env {
+        name  = "ErrorMonitor__Environment"
+        value = var.environment
       }
       env {
         name  = "AZURE_CLIENT_ID"
@@ -548,6 +566,10 @@ resource "azurerm_container_app" "core_worker" {
         value = var.environment == "prod" ? "20" : "6"
       }
       env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
+      env {
         name  = "DOTNET_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -775,6 +797,10 @@ resource "azurerm_container_app" "nlp_api" {
         value = var.environment == "prod" ? "20" : "7"
       }
       env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
+      }
+      env {
         name  = "ASPNETCORE_ENVIRONMENT"
         value = var.environment == "prod" ? "Production" : "Development"
       }
@@ -936,6 +962,10 @@ resource "azurerm_container_app" "nlp_worker" {
       env {
         name  = "Database__MaxPoolSize"
         value = var.environment == "prod" ? "15" : "4"
+      }
+      env {
+        name  = "Logging__Console__FormatterOptions__SingleLine"
+        value = "true"
       }
       env {
         name  = "DOTNET_ENVIRONMENT"
