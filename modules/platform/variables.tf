@@ -61,6 +61,16 @@ variable "core_worker_enabled" { type = bool }
 variable "core_worker_min_replicas" { type = number }
 variable "external_identity_authority" { type = string }
 variable "external_identity_tenant_id" { type = string }
+variable "privacy_deletion_entra_client_id" {
+  type     = string
+  default  = null
+  nullable = true
+}
+variable "privacy_deletion_entra_secret_uri" {
+  type     = string
+  default  = null
+  nullable = true
+}
 variable "external_identity_client_id" { type = string }
 variable "external_identity_mobile_client_id" { type = string }
 variable "require_verified_member_email" { type = bool }
