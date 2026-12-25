@@ -105,3 +105,11 @@ variable "enable_content_safety" { type = bool }
 variable "enable_malware_scanning" { type = bool }
 variable "enable_signalr" { type = bool }
 variable "enable_notification_hubs" { type = bool }
+
+variable "social_auth" {
+  type = object({
+    google_audience = string
+    apple_key_id    = string
+  })
+  default = null
+}

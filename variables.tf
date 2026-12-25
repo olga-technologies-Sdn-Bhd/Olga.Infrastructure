@@ -595,3 +595,19 @@ variable "enable_service_bus" {
   type        = bool
   default     = true
 }
+
+variable "social_auth" {
+  description = "Public web audience and Apple signing key ID. Enable after staging the existing Apple key in the environment vault."
+  type = object({
+    google_audience = string
+    apple_key_id    = string
+  })
+  default = null
+  validation {
+    condition = var.social_auth == null ? true : (
+      can(regex("^[0-9]+-[a-zA-Z0-9_-]+[.]apps[.]googleusercontent[.]com$", var.social_auth.google_audience)) &&
+      can(regex("^[A-Z0-9]{10}$", var.social_auth.apple_key_id))
+    )
+    error_message = "Set the Google Web client ID and the Apple key ID for this environment."
+  }
+}
