@@ -232,6 +232,7 @@ module "platform" {
   external_identity_issuer                 = "https://${var.external_identity.tenant_id}.ciamlogin.com/${var.external_identity.tenant_id}/v2.0"
   external_identity_required_scope         = "access_as_user"
   external_identity_required_roles         = var.external_identity_required_roles
+  social_auth                              = var.social_auth
   twilio_verify                            = var.twilio_verify
   admin_identity_issuer                    = try(var.admin_identity.issuer, "")
   admin_identity_audience                  = try(var.admin_identity.audience, "")

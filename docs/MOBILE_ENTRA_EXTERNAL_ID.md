@@ -7,18 +7,18 @@ The mobile app is bare React Native. Its maintained configuration is in the mobi
 - Bundle with `OLGA_ENV=dev` or `OLGA_ENV=prod`; `local` is for explicitly requested local development only.
 - Dev and production use separate External ID tenants, client IDs, API scopes, API URLs, and callback schemes. Read these from the selected mobile environment; do not copy dev values into production.
 - Production uses the `olga` authentication callback scheme. The `olgaapp` product-link scheme is separate. Dev uses its own callback scheme.
-- The mobile app uses `react-native-app-auth` for browser-delegated sign-in and platform Keychain/Keystore storage. Production has `inAppEmailOtp: false`; email codes are entered on Microsoft’s hosted page. The dev client also contains its separately configured native email flow.
+- Both builds use native Entra email codes and a secure OLGA member session. See [native authentication release](NATIVE_AUTH_RELEASE.md) for direct provider setup.
 
 ## Mobile UI provider contract
 
 Release-scoped OLGA branding, provider-console steps, existing logo sources and device checks are documented in [Authentication branding for this release](AUTHENTICATION_BRANDING_RELEASE.md).
 
-Provider routing is implemented in the mobile repository’s `src/auth/useEntraLogin.ts` and `src/auth/entraConfig.ts`. Email, Google, and Apple use the selected environment’s identity registration and callback. Keep Apple signing credentials and Google provider secrets in the identity-provider configuration, not in the app. Google contact import is a separate integration from sign-in.
+The mobile module `src/auth/interactive.ts` orchestrates Apple and Google. `src/auth/useEntraLogin.ts` supplies email proofs. Google contact import is a separate consent flow.
 
 ## Identity and member sessions
 
-1. Microsoft-hosted email, Google, and Apple sign-in return ownership proof to the app. Provider configuration belongs in Entra, not in mobile secrets.
-2. Core verifies ownership during member lookup/registration and issues an opaque member bearer session.
+1. In-app email and phone codes or a direct Google or Apple sign-in produce proof of ownership.
+2. Core verifies that proof and resolves membership. Explicit sign-in or confirmed registration issues the opaque session.
 3. Subsequent member calls to Core and NLP send `Authorization: Bearer <session_token>`. The provider token is not a substitute for this member session.
 4. Missing, expired, revoked, or invalid sessions return 401. `X-Member-Id` and default-member selection are not accepted authentication in dev or production.
 5. Phone verification uses Core’s Twilio flow; see [Twilio Verify](TWILIO_VERIFY.md). Administrative portal authentication remains separate workforce Entra authentication.
@@ -32,7 +32,7 @@ Provider routing is implemented in the mobile repository’s `src/auth/useEntraL
 
 ## Deployment and verification
 
-Apply member-session migration 024 before the coordinated Core/NLP/session-enabled mobile release. A working production deployment is the baseline; verify only intended changes using approved staging or production checks.
+Apply all outstanding database migrations in order through 032 before releasing the new Core API and mobile build.
 
 Verify sign-in, new-member registration, session restoration, sign-out/revocation, expired sessions, provider cancellation, callback handling, and account switching. Verify that unauthenticated member API calls are rejected and that environment-specific credentials are not reused across builds. Never log tokens, OTPs, or private profile data.
 

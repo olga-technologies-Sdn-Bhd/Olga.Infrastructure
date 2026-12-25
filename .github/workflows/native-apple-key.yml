@@ -1,0 +1,42 @@
+name: Stage native Apple revocation key
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        required: true
+        type: choice
+        options: [dev, prd]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  stage:
+    if: (inputs.environment == 'dev' && github.ref == 'refs/heads/develop') || (inputs.environment == 'prd' && github.ref == 'refs/heads/main')
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    concurrency: terraform-apply-${{ inputs.environment }}
+    steps:
+      - uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Store the environment key outside Terraform
+        shell: bash
+        env:
+          APPLE_KEY: ${{ secrets.APPLE_PRIVATE_KEY_P8 }}
+          SERVICE: ${{ vars.APPLE_SERVICE_ID }}
+          TARGET: ${{ inputs.environment }}
+          SUBSCRIPTION: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          set -euo pipefail
+          [[ "$SERVICE" == "com.olga.connect.auth.$TARGET" ]]
+          [[ "$(az account show --query id -o tsv)" == "$SUBSCRIPTION" ]]
+          vault=kv-olga-devmalaysiaweste
+          if [[ "$TARGET" == prd ]]; then vault=kv-olga-prodmalaysiawest; fi
+          printf '%s' "$APPLE_KEY" | openssl pkey -check -noout >/dev/null
+          umask 077
+          file=$(mktemp)
+          trap 'rm -f "$file"' EXIT
+          printf '%s' "$APPLE_KEY" > "$file"
+          az keyvault secret set --vault-name "$vault" --name apple-signin-key --file "$file" --encoding utf-8 --output none --only-show-errors

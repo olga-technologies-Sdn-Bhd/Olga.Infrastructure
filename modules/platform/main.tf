@@ -3,6 +3,20 @@ locals {
   # Keep the primary workload there and place only these unsupported services in
   # the nearest shared supported Azure region.
   chat_auxiliary_location = var.location == "malaysiawest" ? "southeastasia" : var.location
+
+  auth_secrets = merge(local.twilio_core_secrets, var.social_auth == null ? {} : {
+    apple-signin-key = {
+      key_vault_name = "apple-signin-key"
+      env_name       = "SocialAuth__ApplePrivateKey"
+    }
+  })
+  social_settings = var.social_auth == null ? {} : {
+    SocialAuth__GoogleAudience = var.social_auth.google_audience
+    SocialAuth__AppleKeyId     = var.social_auth.apple_key_id
+    SocialAuth__AppleTeamId    = "Y3X4KPFWM9"
+    SocialAuth__AppleBundleId  = var.environment == "prod" ? "com.olga.connect" : "com.olga.dev.connect"
+    SocialAuth__AppleServiceId = var.environment == "prod" ? "com.olga.connect.auth.prd" : "com.olga.connect.auth.dev"
+  }
   twilio_core_secrets = var.twilio_verify.enabled ? {
     twilio-api-key-secret = {
       key_vault_name = "twilio-api-key-secret"
@@ -183,7 +197,7 @@ resource "azurerm_container_app" "core_api" {
   }
 
   dynamic "secret" {
-    for_each = local.twilio_core_secrets
+    for_each = local.auth_secrets
     content {
       name                = secret.key
       key_vault_secret_id = "${var.key_vault_uri}secrets/${secret.value.key_vault_name}"
@@ -313,6 +327,13 @@ resource "azurerm_container_app" "core_api" {
         name  = "MemberSessions__LifetimeDays"
         value = "7"
       }
+      dynamic "env" {
+        for_each = local.social_settings
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
       env {
         name  = "MemberIdentity__MobileClientId"
         value = var.external_identity_mobile_client_id
@@ -378,7 +399,7 @@ resource "azurerm_container_app" "core_api" {
         value = "30"
       }
       dynamic "env" {
-        for_each = local.twilio_core_secrets
+        for_each = local.auth_secrets
         content {
           name        = env.value.env_name
           secret_name = env.key
