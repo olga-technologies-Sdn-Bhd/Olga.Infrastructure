@@ -46,7 +46,7 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 
 ### Optional Apple App Review sign-in
 
-Set `APP_REVIEW_MEMBER_ID` in the plan environment and `APP_REVIEW_CODE` as an eight-digit secret in the matching apply environment. The protected Terraform workflow provisions the code before updating Core on first enable or a member change. The apply identity needs `Microsoft.KeyVault/vaults/secrets/write` on the environment vault. The plan and state contain only the reference and member ID. See [Apple review setup and rotation](APP_REVIEW.md).
+Set `APP_REVIEW_MEMBER_ID` in the plan environment and `APP_REVIEW_CODE` as an eight-digit secret in the matching apply environment. With a member ID configured, the protected Terraform workflow writes the code on manual runs and on `develop` pushes with infrastructure changes. A manual run also restores a missing secret when Terraform has no changes. The apply identity needs `Microsoft.KeyVault/vaults/secrets/write` on the environment vault. The plan and state contain only the reference and member ID. See [Apple review setup and rotation](APP_REVIEW.md).
 
 ### Account deletion setup (dev and prd)
 
