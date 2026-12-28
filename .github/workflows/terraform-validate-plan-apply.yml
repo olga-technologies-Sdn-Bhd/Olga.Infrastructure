@@ -16,6 +16,10 @@ on:
         default: dev
         type: choice
         options: [dev, prd]
+      sync_app_review_code:
+        description: Rotate or restore the App Review code (automatic on first enable)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -172,6 +176,7 @@ jobs:
       TF_VAR_admin_static_web_app_sku_tier: ${{ needs.quality.outputs.environment == 'prd' && 'Standard' || 'Free' }}
     outputs:
       has_changes: ${{ steps.summary.outputs.has_changes }}
+      sync_review_code: ${{ steps.summary.outputs.sync_review_code }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -292,9 +297,31 @@ jobs:
         env:
           HAS_CHANGES: ${{ steps.create.outputs.has_changes }}
           DEPLOY_ENVIRONMENT: ${{ needs.quality.outputs.environment }}
+          SYNC_REQUESTED: ${{ inputs.sync_app_review_code }}
         run: |
           set -euo pipefail
           terraform show -json plan/tfplan > "$RUNNER_TEMP/tfplan.json"
+          # Plan only the handoff. The code is available exclusively in the protected apply step.
+          sync_review_code=false
+          if [[ "$SYNC_REQUESTED" == true ]]; then
+            [[ -n "$TF_VAR_app_review_member_id" ]] || {
+              echo "::error::Set APP_REVIEW_MEMBER_ID in the plan environment before syncing the review code."
+              exit 1
+            }
+            sync_review_code=true
+          elif [[ "$HAS_CHANGES" == true && -n "$TF_VAR_app_review_member_id" ]]; then
+            sync_review_code=$(jq -r --arg member "$TF_VAR_app_review_member_id" '
+              .resource_changes[] | select(.address == "module.platform.azurerm_container_app.core_api")
+              | .change.before
+              | (any(.secret[]?; .name == "app-review-code") and
+                 any(.template[]?.container[]?.env[]?; .name == "AppReview__MemberId" and .value == $member)) | not
+            ' "$RUNNER_TEMP/tfplan.json")
+            [[ "$sync_review_code" == true || "$sync_review_code" == false ]] || {
+              echo "::error::Cannot determine the previous Core App Review configuration."
+              exit 1
+            }
+          fi
+          echo "sync_review_code=$sync_review_code" >> "$GITHUB_OUTPUT"
           create_count=$(jq '[.resource_changes[]? | select(.change.actions == ["create"])] | length' "$RUNNER_TEMP/tfplan.json")
           update_count=$(jq '[.resource_changes[]? | select(.change.actions == ["update"])] | length' "$RUNNER_TEMP/tfplan.json")
           replace_count=$(jq '[.resource_changes[]? | select((.change.actions | index("create")) != null and (.change.actions | index("delete")) != null)] | length' "$RUNNER_TEMP/tfplan.json")
@@ -312,6 +339,9 @@ jobs:
             echo "- Update: $update_count"
             echo "- Replace: $replace_count"
             echo "- Includes delete: $destroy_count"
+            if [[ "$sync_review_code" == true ]]; then
+              echo "- App Review code will be written to Key Vault before apply."
+            fi
             [[ $destroy_count -eq 0 ]] || echo "- **Destructive change detected: review before approval.**"
             echo
             echo "#### Resource actions (values omitted)"
@@ -346,7 +376,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request' &&
       needs.plan.result == 'success' &&
-      needs.plan.outputs.has_changes == 'true'
+      (needs.plan.outputs.has_changes == 'true' || needs.plan.outputs.sync_review_code == 'true')
     needs: [quality, plan]
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -417,9 +447,11 @@ jobs:
           path: plan
 
       - name: Verify plan provenance
+        id: verified
         shell: bash
         env:
           DEPLOY_ENVIRONMENT: ${{ needs.quality.outputs.environment }}
+          SYNC_REVIEW_CODE: ${{ needs.plan.outputs.sync_review_code }}
         run: |
           set -euo pipefail
           [[ "$(jq -r .commit plan/manifest.json)" == "$GITHUB_SHA" ]]
@@ -427,6 +459,19 @@ jobs:
           [[ "$(jq -r .terraform_version plan/manifest.json)" == "$TERRAFORM_VERSION" ]]
           [[ "$(jq -r .state_key plan/manifest.json)" == "$TFSTATE_KEY" ]]
           (cd plan && sha256sum --check --strict tfplan.sha256)
+          if [[ "$SYNC_REVIEW_CODE" == true ]]; then
+            case "$DEPLOY_ENVIRONMENT:$GITHUB_REF" in
+              dev:refs/heads/develop|prd:refs/heads/main) ;;
+              *) echo "::error::App Review code sync requires develop for dev or main for prd."; exit 1 ;;
+            esac
+            vault=$(terraform show -json plan/tfplan | jq -er '
+              .planned_values.root_module.child_modules[] | select(.address == "module.data")
+              | .resources[] | select(.address == "module.data.azurerm_key_vault.this")
+              | .values.id // error("Provision the environment vault before enabling App Review")
+            ')
+            [[ "${vault,,}" == "/subscriptions/${ARM_SUBSCRIPTION_ID,,}/resourcegroups/"*"/providers/microsoft.keyvault/vaults/"* ]] || exit 1
+            echo "vault_id=$vault" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Wait for existing Container App operations
         shell: bash
@@ -473,7 +518,28 @@ jobs:
             done
           done <<< "$container_app_ids"
 
+      - name: Provision App Review code in Key Vault
+        if: needs.plan.outputs.sync_review_code == 'true'
+        shell: bash
+        env:
+          VAULT_ID: ${{ steps.verified.outputs.vault_id }}
+          APP_REVIEW_CODE: ${{ secrets.APP_REVIEW_CODE }}
+        run: |
+          set -euo pipefail
+          [[ "$APP_REVIEW_CODE" =~ ^[0-9]{8}$ ]] || {
+            echo "::error::Set APP_REVIEW_CODE to eight random digits in the protected apply environment."
+            exit 1
+          }
+          umask 077
+          body=$(mktemp)
+          trap 'rm -f -- "$body"' EXIT
+          jq -n '{properties: {value: env.APP_REVIEW_CODE}}' > "$body"
+          unset APP_REVIEW_CODE
+          az rest --method put --only-show-errors --output none \
+            --uri "$VAULT_ID/secrets/app-review-code?api-version=2023-07-01" --body "@$body"
+
       - name: Apply exact saved plan
+        if: needs.plan.outputs.has_changes == 'true'
         shell: bash
         env:
           DEPLOY_ENVIRONMENT: ${{ needs.quality.outputs.environment }}
@@ -517,6 +583,7 @@ jobs:
           fi
 
       - name: Publish application deployment identities
+        if: needs.plan.outputs.has_changes == 'true'
         shell: bash
         run: |
           set -euo pipefail

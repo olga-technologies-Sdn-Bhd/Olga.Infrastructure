@@ -6,8 +6,8 @@ Only the existing, active, verified email identity for `olga.applereview@gmail.c
 
 1. Deploy Core with review access off. Sign up or sign in normally using the mailbox once, complete onboarding, and verify the demo member ID from the authenticated profile. Keep the Gmail credentials private.
 2. In the Infrastructure repository, set a randomly generated eight-digit `APP_REVIEW_CODE` **secret** in the protected GitHub environment `dev` or `prd`. Keep leading zeros. Use separate credentials per environment. Never put the code in Terraform, build variables, tickets or logs.
-3. Run `gh workflow run app-review-code.yml --ref develop -f environment=dev`. For production use `gh workflow run app-review-code.yml --ref main -f environment=prd`. Confirm success. The workflow writes `app-review-code` through the Azure control plane using the existing environment identity and its Key Vault secret write permission.
-4. Set the non-secret `APP_REVIEW_MEMBER_ID` variable in the matching **plan** environment (`dev-plan` or `prd-plan`). Run `gh workflow run terraform-validate-plan-apply.yml --ref develop -f environment=dev` or `gh workflow run terraform-validate-plan-apply.yml --ref main -f environment=prd`. Review and apply the plan. Only Core receives the Key Vault reference and member ID.
+3. Set the non-secret `APP_REVIEW_MEMBER_ID` variable in the matching **plan** environment (`dev-plan` or `prd-plan`). Leave it unset in environments where review access is disabled.
+4. Run **Terraform - Validate, Plan, Apply** from `main` with `prd` for production, or from `develop` with `dev` for development. Review the plan summary and approve the deployment. On first enable or a member ID change, the protected apply job writes `app-review-code` to the existing environment vault before Terraform updates Core. Only Core receives the Key Vault reference and member ID.
 5. Build the updated iOS app. Check the matching environment on a clean device. Older builds always use Microsoft email verification.
 
 ## Release checks
@@ -32,6 +32,8 @@ In App Store Connect, put the review email in the username field and the eight-d
 
 ## Rotate or disable
 
-Keep access working throughout review. To rotate, replace the protected secret, rerun the code workflow, verify every Core replica has picked up the new version and update App Store Connect. To disable, remove the plan variable and apply a new plan. The updated iOS app then uses normal email verification. Disabling the feature does not disable the mailbox or the member.
+Keep access working throughout review. To rotate the code, replace the protected GitHub secret. To rotate or restore a missing vault secret, start a fresh **Terraform - Validate, Plan, Apply** run with **Rotate or restore the App Review code** selected. The protected job can write the secret even when the plan has no infrastructure changes. For production, the equivalent command is `gh workflow run terraform-validate-plan-apply.yml --ref main -f environment=prd -f sync_app_review_code=true`. Verify every Core replica has picked up the new version and update App Store Connect. A later Terraform failure does not undo a successful vault write.
+
+To disable review access, remove the plan variable and apply a new plan with the rotation option unchecked. The updated iOS app then uses normal email verification. Disabling the feature does not disable the mailbox or the member.
 
 After rollout, Core rejects review tickets and sessions tied to the previous configuration. NLP checks the shared session table independently. For immediate cross-service revocation, have the database operator revoke outstanding sessions in an audited transaction, restricted to the demo member ID in `iam.auth_session` and `identity_provider = 'APP_REVIEW'`. Otherwise they remain valid in NLP until revoked or expired. Use a fresh secret when re-enabling.
