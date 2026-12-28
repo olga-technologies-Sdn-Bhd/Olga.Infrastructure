@@ -161,6 +161,7 @@ jobs:
       TF_VAR_cost_center: ${{ vars.COST_CENTER }}
       TF_VAR_expiry_date: ${{ vars.EXPIRY_DATE }}
       TF_VAR_social_auth: ${{ vars.SOCIAL_AUTH || 'null' }}
+      TF_VAR_app_review_member_id: ${{ vars.APP_REVIEW_MEMBER_ID }}
       TF_VAR_external_identity: ${{ vars.EXTERNAL_IDENTITY }}
       PRIVACY_DELETION_ENTRA_CLIENT_ID: ${{ vars.PRIVACY_DELETION_ENTRA_CLIENT_ID }}
       PRIVACY_DELETION_ENTRA_SECRET_URI: ${{ vars.PRIVACY_DELETION_ENTRA_SECRET_URI }}

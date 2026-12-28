@@ -65,6 +65,17 @@ variable "external_identity" {
   }
 }
 
+variable "app_review_member_id" {
+  description = "Verified demo member for App Review. Empty disables review sign-in."
+  type        = string
+  default     = ""
+  nullable    = false
+  validation {
+    condition     = var.app_review_member_id == "" || can(regex("^mem_[A-Za-z0-9_-]{1,60}$", var.app_review_member_id))
+    error_message = "Use the existing demo member ID (mem_...) or leave empty to disable App Review."
+  }
+}
+
 variable "twilio_verify" {
   description = "Non-secret Twilio Verify configuration. Credentials are provisioned out-of-band in Key Vault before this feature is enabled."
   type = object({

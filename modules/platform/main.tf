@@ -4,7 +4,13 @@ locals {
   # the nearest shared supported Azure region.
   chat_auxiliary_location = var.location == "malaysiawest" ? "southeastasia" : var.location
 
-  auth_secrets = merge(local.twilio_core_secrets, var.social_auth == null ? {} : {
+  review_secrets = var.app_review_member_id == "" ? {} : {
+    app-review-code = {
+      key_vault_name = "app-review-code"
+      env_name       = "AppReview__Code"
+    }
+  }
+  auth_secrets = merge(local.twilio_core_secrets, local.review_secrets, var.social_auth == null ? {} : {
     apple-signin-key = {
       key_vault_name = "apple-signin-key"
       env_name       = "SocialAuth__ApplePrivateKey"
@@ -326,6 +332,13 @@ resource "azurerm_container_app" "core_api" {
       env {
         name  = "MemberSessions__LifetimeDays"
         value = "7"
+      }
+      dynamic "env" {
+        for_each = var.app_review_member_id == "" ? [] : [var.app_review_member_id]
+        content {
+          name  = "AppReview__MemberId"
+          value = env.value
+        }
       }
       dynamic "env" {
         for_each = local.social_settings

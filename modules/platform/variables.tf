@@ -19,6 +19,7 @@ variable "service_token_secret_uri" { type = string }
 variable "identity_master_key_secret_uri" { type = string }
 variable "key_vault_id" { type = string }
 variable "key_vault_uri" { type = string }
+variable "app_review_member_id" { type = string }
 variable "twilio_verify" {
   type = object({
     enabled              = bool
