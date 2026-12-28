@@ -44,6 +44,10 @@ Configure these environment-scoped variables in every matching plan/apply enviro
 | `PRIVACY_DELETION_ENTRA_SECRET_URI` | Key Vault secret URI for that application's client secret. Required in `dev-plan` and `prd-plan`. Store the credential value in the runtime Key Vault. |
 | `TWILIO_VERIFY` | Optional non-secret Twilio Verify object containing the `AC...` Account SID, `SK...` API Key SID, `VA...` Verify Service SID, country, and TTL. Omit to keep the feature disabled. |
 
+### Optional Apple App Review sign-in
+
+Set `APP_REVIEW_MEMBER_ID` in the plan environment and `APP_REVIEW_CODE` as an eight-digit secret in the matching apply environment. The protected Terraform workflow provisions the code before updating Core on first enable or a member change. The apply identity needs `Microsoft.KeyVault/vaults/secrets/write` on the environment vault. The plan and state contain only the reference and member ID. See [Apple review setup and rotation](APP_REVIEW.md).
+
 ### Account deletion setup (dev and prd)
 
 Complete these steps independently in each environment, starting with dev.
