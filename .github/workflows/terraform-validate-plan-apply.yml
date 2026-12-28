@@ -16,10 +16,6 @@ on:
         default: dev
         type: choice
         options: [dev, prd]
-      sync_app_review_code:
-        description: Rotate or restore the App Review code (automatic on first enable)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -297,29 +293,14 @@ jobs:
         env:
           HAS_CHANGES: ${{ steps.create.outputs.has_changes }}
           DEPLOY_ENVIRONMENT: ${{ needs.quality.outputs.environment }}
-          SYNC_REQUESTED: ${{ inputs.sync_app_review_code }}
         run: |
           set -euo pipefail
           terraform show -json plan/tfplan > "$RUNNER_TEMP/tfplan.json"
-          # Plan only the handoff. The code is available exclusively in the protected apply step.
+          # A manual deployment can restore a missing vault secret even with an unchanged plan.
           sync_review_code=false
-          if [[ "$SYNC_REQUESTED" == true ]]; then
-            [[ -n "$TF_VAR_app_review_member_id" ]] || {
-              echo "::error::Set APP_REVIEW_MEMBER_ID in the plan environment before syncing the review code."
-              exit 1
-            }
+          if [[ -n "$TF_VAR_app_review_member_id" && "$GITHUB_EVENT_NAME" != pull_request &&
+                ( "$GITHUB_EVENT_NAME" == workflow_dispatch || "$HAS_CHANGES" == true ) ]]; then
             sync_review_code=true
-          elif [[ "$HAS_CHANGES" == true && -n "$TF_VAR_app_review_member_id" ]]; then
-            sync_review_code=$(jq -r --arg member "$TF_VAR_app_review_member_id" '
-              .resource_changes[] | select(.address == "module.platform.azurerm_container_app.core_api")
-              | .change.before
-              | (any(.secret[]?; .name == "app-review-code") and
-                 any(.template[]?.container[]?.env[]?; .name == "AppReview__MemberId" and .value == $member)) | not
-            ' "$RUNNER_TEMP/tfplan.json")
-            [[ "$sync_review_code" == true || "$sync_review_code" == false ]] || {
-              echo "::error::Cannot determine the previous Core App Review configuration."
-              exit 1
-            }
           fi
           echo "sync_review_code=$sync_review_code" >> "$GITHUB_OUTPUT"
           create_count=$(jq '[.resource_changes[]? | select(.change.actions == ["create"])] | length' "$RUNNER_TEMP/tfplan.json")
